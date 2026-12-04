@@ -184,6 +184,23 @@ MultiTrackValidatorTruthGraph::MultiTrackValidatorTruthGraph(const edm::Paramete
                                         pset.getParameter<double>("minPhi"),
                                         pset.getParameter<double>("maxPhi"));
 
+  tgpSelector = TruthGraphParticleSelector(pset.getParameter<double>("ptMinTGP"),
+                                           pset.getParameter<double>("ptMaxTGP"),
+                                           pset.getParameter<double>("minRapidityTGP"),
+                                           pset.getParameter<double>("maxRapidityTGP"),
+                                           pset.getParameter<double>("tipTGP"),
+                                           pset.getParameter<double>("lipTGP"),
+                                           pset.getParameter<int>("minHitTGP"),
+                                           pset.getParameter<bool>("signalOnlyTGP"),
+                                           pset.getParameter<bool>("hasSimOnlyTGP"),
+                                           pset.getParameter<bool>("intimeOnlyTGP"),
+                                           pset.getParameter<bool>("chargedOnlyTGP"),
+                                           pset.getParameter<bool>("stableOnlyTGP"),
+                                           pset.getParameter<std::vector<int>>("pdgIdTGP"),
+                                           pset.getParameter<bool>("invertRapidityCutTGP"),
+                                           pset.getParameter<double>("minPhiTGP"),
+                                           pset.getParameter<double>("maxPhiTGP"));
+
   cosmictpSelector = CosmicTrackingParticleSelector(pset.getParameter<double>("ptMinTP"),
                                                     pset.getParameter<double>("minRapidityTP"),
                                                     pset.getParameter<double>("maxRapidityTP"),
@@ -210,11 +227,29 @@ MultiTrackValidatorTruthGraph::MultiTrackValidatorTruthGraph(const edm::Paramete
                                           psetVsPhi.getParameter<double>("minPhi"),
                                           psetVsPhi.getParameter<double>("maxPhi"));
 
+  ParameterSet psetVsPhiTG = psetForHistoProducerAlgo.getParameter<ParameterSet>("TGpSelectorForEfficiencyVsPhi");
+  dRtgpSelector = TruthGraphParticleSelector(psetVsPhiTG.getParameter<double>("ptMin"),
+                                             psetVsPhiTG.getParameter<double>("ptMax"),
+                                             psetVsPhiTG.getParameter<double>("minRapidity"),
+                                             psetVsPhiTG.getParameter<double>("maxRapidity"),
+                                             psetVsPhiTG.getParameter<double>("tip"),
+                                             psetVsPhiTG.getParameter<double>("lip"),
+                                             psetVsPhiTG.getParameter<int>("minHit"),
+                                             psetVsPhiTG.getParameter<bool>("signalOnly"),
+                                             psetVsPhiTG.getParameter<bool>("intimeOnly"),
+                                             psetVsPhiTG.getParameter<bool>("chargedOnly"),
+                                             psetVsPhiTG.getParameter<bool>("stableOnly"),
+                                             psetVsPhiTG.getParameter<bool>("hasSimOnly"),
+                                             psetVsPhiTG.getParameter<std::vector<int>>("pdgId"),
+                                             psetVsPhiTG.getParameter<bool>("invertRapidityCut"),
+                                             psetVsPhiTG.getParameter<double>("minPhi"),
+                                             psetVsPhiTG.getParameter<double>("maxPhi"));
+
   dRTrackSelector = MTVHistoProducerAlgoForTracker::makeRecoTrackSelectorFromTPSelectorParameters(psetVsPhi);
 
   useGsf = pset.getParameter<bool>("useGsf");
 
-  _simHitTpMapTag = mayConsume<SimHitTPAssociationProducer::SimHitTPAssociationList>(
+  _simHitTpMapTag = consumes<SimHitTPAssociationProducer::SimHitTPAssociationList>(
       pset.getParameter<edm::InputTag>("simHitTpMapTag"));
 
   if (calculateDrSingleCollection_) {
@@ -283,6 +318,15 @@ void MultiTrackValidatorTruthGraph::bookHistograms(DQMStore::IBooker& ibook,
                                    maxColl)));
         histograms.h_simul_coll.push_back(binLabels(
             ibook.book1D("num_simul_coll", "N of simulated tracks vs track collection", nintColl, minColl, maxColl)));
+
+        histograms.h_TG_assoc_coll.push_back(
+            binLabels(ibook.book1D("TG_num_assoc(simToReco)_coll",
+                                   "(TG) N of associated (simToReco) tracks vs track collection",
+                                   nintColl,
+                                   minColl,
+                                   maxColl)));
+        histograms.h_TG_simul_coll.push_back(binLabels(
+            ibook.book1D("TG_num_simul_coll", "(TG) N of simulated tracks vs track collection", nintColl, minColl, maxColl)));
       }
       if (doRecoTrackPlots_) {
         histograms.h_reco_coll.push_back(binLabels(
@@ -302,6 +346,27 @@ void MultiTrackValidatorTruthGraph::bookHistograms(DQMStore::IBooker& ibook,
         histograms.h_pileup_coll.push_back(
             binLabels(ibook.book1D("num_pileup_coll",
                                    "N of associated (recoToSim) pileup tracks vs track collection",
+                                   nintColl,
+                                   minColl,
+                                   maxColl)));
+
+        histograms.h_TG_reco_coll.push_back(binLabels(
+            ibook.book1D("TG_num_reco_coll", "(TG) N of reco track vs track collection", nintColl, minColl, maxColl)));
+        histograms.h_TG_assoc2_coll.push_back(
+            binLabels(ibook.book1D("TG_num_assoc(recoToSim)_coll",
+                                   "(TG) N of associated (recoToSim) tracks vs track collection",
+                                   nintColl,
+                                   minColl,
+                                   maxColl)));
+        histograms.h_TG_looper_coll.push_back(
+            binLabels(ibook.book1D("TG_num_duplicate_coll",
+                                   "(TG) N of associated (recoToSim) looper tracks vs track collection",
+                                   nintColl,
+                                   minColl,
+                                   maxColl)));
+        histograms.h_TG_pileup_coll.push_back(
+            binLabels(ibook.book1D("TG_num_pileup_coll",
+                                   "(TG) N of associated (recoToSim) pileup tracks vs track collection",
                                    nintColl,
                                    minColl,
                                    maxColl)));
@@ -438,12 +503,15 @@ void MultiTrackValidatorTruthGraph::tpParametersAndSelection(
     const Histograms& histograms,
     const TrackingParticleRefVector& tPCeff,
     const truth::Graph& TGgraph,
+    const truth::LogicalGraphHitIndex& hitIndex,
     const edm::Event& event,
     const edm::EventSetup& setup,
     const reco::BeamSpot& bs,
     std::vector<std::tuple<TrackingParticle::Vector, TrackingParticle::Point>>& momVert_tPCeff,
-    std::vector<size_t>& selected_tPCeff) const {
+    std::vector<size_t>& selected_tPCeff,
+    std::vector<size_t>& selected_tgPCeff) const {
   selected_tPCeff.reserve(tPCeff.size());
+  selected_tgPCeff.reserve(TGgraph.nParticles());
   momVert_tPCeff.reserve(tPCeff.size());
   int nIntimeTPs = 0;
   int nIntimeTGPs = 0;
@@ -503,10 +571,67 @@ void MultiTrackValidatorTruthGraph::tpParametersAndSelection(
       histoProducerAlgo_->fill_generic_truthGraph_simTrack_histos(
         histograms.histoProducerAlgo, particle, particle.data().bunchCrossing());
     }
+    if (tgpSelector(particle, hitIndex)) {
+        selected_tgPCeff.push_back(id);
+        // momVert_tPCeff.emplace_back(parametersDefinerTP_->momentumAndVertex(event, setup, tpr));
+    }
   }
   if (doSimPlots_) {
     histoProducerAlgo_->fill_truthGraph_simTrackBased_histos(histograms.histoProducerAlgo, nIntimeTGPs);
   }
+}
+
+size_t MultiTrackValidatorTruthGraph::tgpDR(const truth::Graph& TGgraph,
+                                            const truth::LogicalGraphHitIndex& hitIndex,
+                                            const std::vector<size_t>& selected_tgPCeff,
+                                            DynArray<float>& dR_tgPCeff,
+                                            DynArray<float>& dR_tgPCeff_jet,
+                                            const edm::View<reco::Candidate>* cores) const {
+  if (TGgraph.empty()) {
+    return 0;
+  }
+  float etaL[TGgraph.nParticles()], phiL[TGgraph.nParticles()];
+  size_t n_selTGP_dr = 0;
+  for (size_t iTGP : selected_tgPCeff) {
+    //calculare dR wrt inclusive collection (also with PU, low pT, displaced)
+    const truth::Particle tgp2(&TGgraph, iTGP);
+    auto&& p = tgp2.momentum();
+    etaL[iTGP] = etaFromXYZ(p.x(), p.y(), p.z());
+    phiL[iTGP] = atan2f(p.y(), p.x());
+  }
+  for (size_t iTGP1 : selected_tgPCeff) {
+    const truth::Particle tgp(&TGgraph, iTGP1);
+    double dR = std::numeric_limits<double>::max();
+    double dR_jet = std::numeric_limits<double>::max();
+    if (dRtgpSelector(tgp, hitIndex)) {  //only for those needed for efficiency!
+      ++n_selTGP_dr;
+      float eta = etaL[iTGP1];
+      float phi = phiL[iTGP1];
+      for (size_t iTGP2 : selected_tgPCeff) {
+        //calculare dR wrt inclusive collection (also with PU, low pT, displaced)
+        if (iTGP1 == iTGP2) {
+          continue;
+        }
+        auto dR_tmp = reco::deltaR2(eta, phi, etaL[iTGP2], phiL[iTGP2]);
+        if (dR_tmp < dR)
+          dR = dR_tmp;
+      }  // ttp2 (iTP)
+      if (cores != nullptr) {
+        for (unsigned int ji = 0; ji < cores->size(); ji++) {  //jet loop
+          const reco::Candidate& jet = (*cores)[ji];
+          double jet_eta = jet.eta();
+          double jet_phi = jet.phi();
+          auto dR_jet_tmp = reco::deltaR2(eta, phi, jet_eta, jet_phi);
+          if (dR_jet_tmp < dR_jet)
+            dR_jet = dR_jet_tmp;
+        }
+      }
+    }
+    dR_tgPCeff[iTGP1] = std::sqrt(dR);
+    dR_tgPCeff_jet[iTGP1] = std::sqrt(dR_jet);
+
+  }  // tp
+  return n_selTGP_dr;
 }
 
 size_t MultiTrackValidatorTruthGraph::tpDR(const TrackingParticleRefVector& tPCeff,
@@ -764,12 +889,16 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
   std::vector<size_t> selected_tPCeff;
   std::vector<std::tuple<TrackingParticle::Vector, TrackingParticle::Point>> momVert_tPCeff;
 
-  auto const& TGgraph = event.get(TGgraphToken_);
+  std::vector<size_t> selected_tgPCeff;
 
-  tpParametersAndSelection(histograms, tPCeff, TGgraph, event, setup, bs, momVert_tPCeff, selected_tPCeff);
+  auto const& TGgraph = event.get(TGgraphToken_);
+  auto const& TGhitIndex = event.get(TGhitIndexToken_);
+
+  tpParametersAndSelection(histograms, tPCeff, TGgraph, TGhitIndex, event, setup, bs, momVert_tPCeff, selected_tPCeff, selected_tgPCeff);
 
   //calculate dR for TPs
   declareDynArray(float, tPCeff.size(), dR_tPCeff);
+  declareDynArray(float, TGgraph.nParticles(), dR_tgPCeff);
 
   //calculate dR_jet for TPs
   const edm::View<reco::Candidate>* coresVector = nullptr;
@@ -781,8 +910,10 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
     }
   }
   declareDynArray(float, tPCeff.size(), dR_tPCeff_jet);
+  declareDynArray(float, TGgraph.nParticles(), dR_tgPCeff_jet);
 
   size_t n_selTP_dr = tpDR(tPCeff, selected_tPCeff, dR_tPCeff, dR_tPCeff_jet, coresVector);
+  size_t n_selTGP_dr = tgpDR(TGgraph, TGhitIndex, selected_tgPCeff, dR_tgPCeff, dR_tgPCeff_jet, coresVector);
 
   edm::Handle<View<Track>> trackCollectionForDrCalculation;
   if (calculateDrSingleCollection_) {
@@ -807,7 +938,6 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
   std::vector<float> mvaValues;
 
   auto const& TGtracks = event.get(TGtracksToken_);
-  auto const& TGhitIndex = event.get(TGhitIndexToken_);
   auto const& TGtruthToReco = event.get(TGtruthToRecoToken_).getMap();
   auto const& TGrecoToTruth = event.get(TGrecoToTruthToken_).getMap();
 
@@ -919,41 +1049,126 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
       //
       LogTrace("TrackValidator") << "\n# of TrackingParticles: " << tPCeff.size() << "\n";
       int st(0);  //This counter counts the number of simulated tracks passing the MTV selection (i.e. tpSelector(tp) )
-      for (uint32_t id = 0; id < TGgraph.nParticles(); ++id) {
-        const truth::Particle particle(&TGgraph, id);
+
+      for (size_t id = 0; id < selected_tgPCeff.size(); ++id) {
+        size_t iTGP = selected_tgPCeff[id];
+        const truth::Particle particle(&TGgraph, iTGP);
+
         // The selection is already done inside the fill method
         // if (!selected(particle))
         //   continue;
         unsigned int pureTracks = 0;
-        if (id < TGtruthToReco.size()) {
-          for (auto const& match : TGtruthToReco[id]) {
-            if (fromParticle(match.sharedEnergy(), TGtracks[match.index()]))
+        std::vector<uint32_t> matchedIndices;
+        [[maybe_unused]] float firstMatchedSharedEnergy = 0.f;
+
+        if (iTGP < TGtruthToReco.size()) {
+          for (auto const& match : TGtruthToReco[iTGP]) {
+
+            if (fromParticle(match.sharedEnergy(), TGtracks[match.index()])) {
+              if (matchedIndices.empty())
+                firstMatchedSharedEnergy = match.sharedEnergy();
+              matchedIndices.push_back(match.index());
               ++pureTracks;
+            }
           }
         }
+
+        double dR = dR_tgPCeff[iTGP];
+        double dR_jet = dR_tgPCeff_jet[iTGP];
+
+        if (!doSimTrackPlots_)
+          continue;
+
+        // ##############################################
+        // fill RecoAssociated SimTracks' histograms
+        // ##############################################
+        // const reco::Track* matchedTrackPointer = nullptr;
+        // const reco::Track* matchedSecondTrackPointer = nullptr;
+        // unsigned int selectsLoose = mvaCollections.size();
+        // unsigned int selectsHP = mvaCollections.size();
+
+        // if (!matchedIndices.empty()) {
+        //   if (pureTracks > 0) {
+        //     matchedTrackPointer = &TGtracks[matchedIndices[0]];
+        //     if (pureTracks >= 2) {
+        //       matchedSecondTrackPointer = &TGtracks[matchedIndices[1]];
+        //     }
+        //     LogTrace("TrackValidator") << "TrackingParticle #" << st << " with pt=" << particle.momentum().pt()
+        //                                << " associated with quality:" << firstMatchedSharedEnergy << "\n";
+
+        //     if (doMVAPlots_) {
+        //       // for each MVA we need to take the value of the track
+        //       // with largest MVA value (for the cumulative histograms)
+        //       //
+        //       // also identify the first MVA that possibly selects any
+        //       // track matched to this TrackingParticle, separately
+        //       // for loose and highPurity qualities
+        //       for (size_t imva = 0; imva < mvaCollections.size(); ++imva) {
+        //         const auto& mva = *(mvaCollections[imva]);
+        //         const auto& qual = *(qualityMaskCollections[imva]);
+
+        //         auto iMatch = matchedIndices.begin();
+        //         float maxMva = mva[*iMatch];
+        //         for (; iMatch != matchedIndices.end(); ++iMatch) {
+        //           auto itrk = *iMatch;
+        //           maxMva = std::max(maxMva, mva[itrk]);
+
+        //           if (selectsLoose >= imva && trackSelected(qual[itrk], reco::TrackBase::loose))
+        //             selectsLoose = imva;
+        //           if (selectsHP >= imva && trackSelected(qual[itrk], reco::TrackBase::highPurity))
+        //             selectsHP = imva;
+        //         }
+        //         mvaValues.push_back(maxMva);
+        //       }
+        //     }
+        //   }
+        // } else {
+        //   LogTrace("TrackValidator") << "TrackingParticle #" << st << " with pt,eta,phi: " << particle.momentum().pt()
+        //                              << " , " << particle.momentum().eta() << " , " << particle.momentum().phi() << " , "
+        //                              << " NOT associated to any reco::Track"
+        //                              << "\n";
+        // }
+
+        // int nSimHits = tp.numberOfTrackerHits();
+        // int nSimLayers = nLayers_tPCeff[tpr];
+        // int nSimPixelLayers = nPixelLayers_tPCeff[tpr];
+        // int nSimStripMonoAndStereoLayers = nStripMonoAndStereoLayers_tPCeff[tpr];
+
         histoProducerAlgo_->fill_truthToReco_simTrack_truthGraph_histos(histograms.histoProducerAlgo,
                                                                   w,
                                                                   particle,
                                                                   TGhitIndex,
-                                                                  pureTracks);
-                                                                  // dxySim,
-                                                                  // dzSim,
-                                                                  // dxyPVSim,
-                                                                  // dzPVSim,
+                                                                  pureTracks,
                                                                   // nSimHits,
                                                                   // nSimLayers,
                                                                   // nSimPixelLayers,
                                                                   // nSimStripMonoAndStereoLayers,
                                                                   // matchedTrackPointer,
-                                                                  // puinfo.getPU_NumInteractions(),
-                                                                  // dR,
-                                                                  // dR_jet,
-                                                                  // thePVposition,
-                                                                  // theSimPVPosition,
-                                                                  // bs.position(),
+                                                                  puinfo.getPU_NumInteractions(),
+                                                                  dR,
+                                                                  dR_jet,
+                                                                  thePVposition,
+                                                                  theSimPVPosition,
+                                                                  bs.position());
                                                                   // mvaValues,
                                                                   // selectsLoose,
                                                                   // selectsHP);
+
+        // mvaValues.clear();
+
+        // if (matchedTrackPointer && matchedSecondTrackPointer) {
+        //   histoProducerAlgo_->fill_duplicate_histos(
+        //       histograms.histoProducerAlgo, w, *matchedTrackPointer, *matchedSecondTrackPointer);
+        // }
+
+        // if (doSummaryPlots_) {
+        //   if (dRtgpSelector(particle, TGhitIndex)) {
+        //     histograms.h_TG_simul_coll[ww]->Fill(www);
+        //     if (matchedTrackPointer) {
+        //       histograms.h_TG_assoc_coll[ww]->Fill(www);
+        //     }
+        //   }
+        // }
       }
 
       //loop over already-selected TPs for tracking efficiency

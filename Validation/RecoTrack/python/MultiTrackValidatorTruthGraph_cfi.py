@@ -10,6 +10,7 @@ multiTrackValidatorTruthGraph = DQMEDAnalyzer(
     ### general settings ###
     # selection of TP for evaluation of efficiency #
     TrackingParticleSelectionForEfficiency,
+    TruthGraphParticleSelectionForEfficiency,
 
     # HistoProducerAlgo. Defines the set of plots to be booked and filled
     histoProducerAlgoBlock = MTVHistoProducerAlgoForTrackerBlock.clone(

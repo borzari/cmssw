@@ -19,6 +19,26 @@ TrackingParticleSelectionForEfficiency = cms.PSet(
     applyTPSelToSimMatch = cms.bool(False)
 )
 
+TruthGraphParticleSelectionForEfficiency = cms.PSet(
+    lipTGP = cms.double(30.0),
+    chargedOnlyTGP = cms.bool(True),
+    stableOnlyTGP = cms.bool(False),
+    pdgIdTGP = cms.vint32(),
+    signalOnlyTGP = cms.bool(False),
+    intimeOnlyTGP = cms.bool(True),
+    hasSimOnlyTGP = cms.bool(True),
+    minRapidityTGP = cms.double(-2.5),
+    minHitTGP = cms.int32(0),
+    ptMinTGP = cms.double(0.005),
+    ptMaxTGP = cms.double(1e100),
+    maxRapidityTGP = cms.double(2.5),
+    tipTGP = cms.double(60),
+    invertRapidityCutTGP = cms.bool(False),
+    maxPhiTGP = cms.double(3.2),
+    minPhiTGP = cms.double(-3.2),
+    applyTGPSelToSimMatch = cms.bool(False)
+)
+
 def _modifyForPhase1(pset):
     pset.minRapidityTP = -3
     pset.maxRapidityTP = 3
@@ -38,3 +58,24 @@ def _modifyForFastSim(pset):
 
 from Configuration.Eras.Modifier_fastSim_cff import fastSim
 fastSim.toModify(TrackingParticleSelectionForEfficiency, _modifyForFastSim)
+
+
+def _modifyForPhase1TG(pset):
+    pset.minRapidityTGP = -3
+    pset.maxRapidityTGP = 3
+
+phase1Pixel.toModify(TruthGraphParticleSelectionForEfficiency, _modifyForPhase1TG)
+
+def _modifyForPhase2TG(pset):
+    pset.minRapidityTGP = -4.5
+    pset.maxRapidityTGP = 4.5
+
+phase2_tracker.toModify(TruthGraphParticleSelectionForEfficiency, _modifyForPhase2TG)
+
+def _modifyForFastSimTG(pset):
+    pset.stableOnlyTGP = True
+
+fastSim.toModify(TruthGraphParticleSelectionForEfficiency, _modifyForFastSimTG)
+
+
+

@@ -20,15 +20,36 @@ generalTpSelectorBlock = cms.PSet(
     invertRapidityCut = cms.bool(False)
 )
 
+generalTGpSelectorBlock = cms.PSet(
+    lip = cms.double(30.0),
+    chargedOnly = cms.bool(True),
+    pdgId = cms.vint32(),
+    signalOnly = cms.bool(True),
+    intimeOnly = cms.bool(False),
+    stableOnly = cms.bool(False),
+    hasSimOnly = cms.bool(True),
+    minRapidity = cms.double(-2.5),
+    minHit = cms.int32(0),
+    ptMin = cms.double(0.9),
+    ptMax = cms.double(1e100),
+    maxRapidity = cms.double(2.5),
+    tip = cms.double(3.5),
+    minPhi = cms.double(-3.2),
+    maxPhi = cms.double(3.2),
+    invertRapidityCut = cms.bool(False)
+)
+
 from Configuration.Eras.Modifier_fastSim_cff import fastSim
 fastSim.toModify(generalTpSelectorBlock, stableOnly = True)
 
 generalTpSelectorForEfficiencyBlock = generalTpSelectorBlock.clone() # TP selector block for efficiency (with additional selections)
+generalTGpSelectorForEfficiencyBlock = generalTGpSelectorBlock.clone() # TGP selector block for efficiency (with additional selections)
 
 def _modifyForPhase1Efficiency(pset):
     pset.tip = 2.5 # beampipe is around 2.0, BPIX1 is at 2.9
 
 phase1Pixel.toModify(generalTpSelectorForEfficiencyBlock, _modifyForPhase1Efficiency)
+phase1Pixel.toModify(generalTGpSelectorForEfficiencyBlock, _modifyForPhase1Efficiency)
 
 def _modifyForPhase2Efficiency(pset):
     pset.minRapidity = -3.5 # within efficient eta range in phase-2
@@ -36,6 +57,7 @@ def _modifyForPhase2Efficiency(pset):
     pset.tip = 2.5 # IT1 will be around 3.0 (as in Phase1)
 
 phase2_tracker.toModify(generalTpSelectorForEfficiencyBlock, _modifyForPhase2Efficiency)
+phase2_tracker.toModify(generalTGpSelectorForEfficiencyBlock, _modifyForPhase2Efficiency)
 
 TpSelectorForEfficiencyVsEtaBlock = generalTpSelectorForEfficiencyBlock.clone()
 TpSelectorForEfficiencyVsPhiBlock = generalTpSelectorForEfficiencyBlock.clone()
@@ -43,11 +65,11 @@ TpSelectorForEfficiencyVsPtBlock = generalTpSelectorForEfficiencyBlock.clone(ptM
 TpSelectorForEfficiencyVsVTXRBlock = generalTpSelectorForEfficiencyBlock.clone(tip = 60.0)
 TpSelectorForEfficiencyVsVTXZBlock = generalTpSelectorForEfficiencyBlock.clone()
 
-TGpSelectorForEfficiencyVsEtaBlock = generalTpSelectorForEfficiencyBlock.clone()
-TGpSelectorForEfficiencyVsPhiBlock = generalTpSelectorForEfficiencyBlock.clone()
-TGpSelectorForEfficiencyVsPtBlock = generalTpSelectorForEfficiencyBlock.clone(ptMin = 0.050 )
-TGpSelectorForEfficiencyVsVTXRBlock = generalTpSelectorForEfficiencyBlock.clone(tip = 60.0)
-TGpSelectorForEfficiencyVsVTXZBlock = generalTpSelectorForEfficiencyBlock.clone()
+TGpSelectorForEfficiencyVsEtaBlock = generalTGpSelectorForEfficiencyBlock.clone()
+TGpSelectorForEfficiencyVsPhiBlock = generalTGpSelectorForEfficiencyBlock.clone()
+TGpSelectorForEfficiencyVsPtBlock = generalTGpSelectorForEfficiencyBlock.clone(ptMin = 0.050 )
+TGpSelectorForEfficiencyVsVTXRBlock = generalTGpSelectorForEfficiencyBlock.clone(tip = 60.0)
+TGpSelectorForEfficiencyVsVTXZBlock = generalTGpSelectorForEfficiencyBlock.clone()
 
 def _modifyForPhase1(pset):
     pset.minRapidity = -3

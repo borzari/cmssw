@@ -80,13 +80,13 @@ struct MTVHistoProducerAlgoForTrackerHistograms {
   std::vector<METype> h_TG_misiddxypvzoomed, h_TG_pileupdxypvzoomed, h_TG_assoc2dzpvzoomed, h_TG_looperdzpvzoomed, h_TG_misiddzpvzoomed;
   std::vector<METype> h_TG_pileupdzpvzoomed, h_TG_assoc2_dzpvcut, h_TG_pileup_dzpvcut;
 
-//   // TruthGraph: histograms are organized in the order they appear in MTVHistoProducerAlgoForTracker.cc
-//   std::vector<std::vector<METype>> h_reco_mva, h_assoc2_mva;
-//   std::vector<std::vector<METype>> h_reco_mvacut, h_assoc_mvacut, h_assoc2_mvacut, h_simul2_mvacut;
-//   std::vector<std::vector<METype>> h_reco_mva_hp, h_assoc2_mva_hp;
-//   std::vector<std::vector<METype>> h_reco_mvacut_hp, h_assoc_mvacut_hp, h_assoc2_mvacut_hp, h_simul2_mvacut_hp;
-//   std::vector<std::vector<METype>> h_assoc2_mva_vs_pt, h_fake_mva_vs_pt, h_assoc2_mva_vs_pt_hp, h_fake_mva_vs_pt_hp;
-//   std::vector<std::vector<METype>> h_assoc2_mva_vs_eta, h_fake_mva_vs_eta, h_assoc2_mva_vs_eta_hp, h_fake_mva_vs_eta_hp;
+  // TruthGraph: histograms are organized in the order they appear in MTVHistoProducerAlgoForTracker.cc
+  std::vector<std::vector<METype>> h_TG_reco_mva, h_TG_assoc2_mva;
+  std::vector<std::vector<METype>> h_TG_reco_mvacut, h_TG_assoc_mvacut, h_TG_assoc2_mvacut, h_TG_simul2_mvacut;
+  std::vector<std::vector<METype>> h_TG_reco_mva_hp, h_TG_assoc2_mva_hp;
+  std::vector<std::vector<METype>> h_TG_reco_mvacut_hp, h_TG_assoc_mvacut_hp, h_TG_assoc2_mvacut_hp, h_TG_simul2_mvacut_hp;
+  std::vector<std::vector<METype>> h_TG_assoc2_mva_vs_pt, h_TG_fake_mva_vs_pt, h_TG_assoc2_mva_vs_pt_hp, h_TG_fake_mva_vs_pt_hp;
+  std::vector<std::vector<METype>> h_TG_assoc2_mva_vs_eta, h_TG_fake_mva_vs_eta, h_TG_assoc2_mva_vs_eta_hp, h_TG_fake_mva_vs_eta_hp;
 
   //1D
   std::vector<METype> h_tracks, h_fakes, h_hits, h_charge, h_algo, h_seedsFitFailed, h_seedsFitFailedFraction;
@@ -233,22 +233,18 @@ public:
                                            int count,
                                            const truth::Particle& particle,
                                            const truth::LogicalGraphHitIndex& hitIndex,
-                                           const unsigned int pureTracks) const;
-                                        //    double dxy,
-                                        //    double dz,
-                                        //    double dxyPV,
-                                        //    double dzPV,
+                                           const unsigned int pureTracks,
                                         //    int nSimHits,
                                         //    int nSimLayers,
                                         //    int nSimPixelLayers,
                                         //    int nSimStripMonoAndStereoLayers,
                                         //    const reco::Track* track,
-                                        //    int numVertices,
-                                        //    double dR,
-                                        //    double dR_jet,
-                                        //    const math::XYZPoint* pvPosition,
-                                        //    const TrackingVertex::LorentzVector* simPVPosition,
-                                        //    const math::XYZPoint& bsPosition,
+                                           int numVertices,
+                                           double dR,
+                                           double dR_jet,
+                                           const math::XYZPoint* pvPosition,
+                                           const TrackingVertex::LorentzVector* simPVPosition,
+                                           const math::XYZPoint& bsPosition) const;
                                         //    const std::vector<float>& mvas,
                                         //    unsigned int selectsLoose,
                                         //    unsigned int selectsHP) const;
@@ -393,6 +389,7 @@ private:
   std::unique_ptr<TrackingParticleSelector> TpSelectorForEfficiencyVsVTXR;
   std::unique_ptr<TrackingParticleSelector> TpSelectorForEfficiencyVsVTXZ;
 
+  std::unique_ptr<TruthGraphParticleSelector> generalTGpSelector;
   std::unique_ptr<TruthGraphParticleSelector> TGpSelectorForEfficiencyVsEta;
   std::unique_ptr<TruthGraphParticleSelector> TGpSelectorForEfficiencyVsPhi;
   std::unique_ptr<TruthGraphParticleSelector> TGpSelectorForEfficiencyVsPt;

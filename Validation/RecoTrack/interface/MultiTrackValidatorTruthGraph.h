@@ -36,6 +36,9 @@ struct MultiTrackValidatorTruthGraphHistograms {
   MTVHistoProducerAlgoForTrackerHistograms histoProducerAlgo;
   std::vector<dqm::reco::MonitorElement*> h_reco_coll, h_assoc_coll, h_assoc2_coll, h_simul_coll, h_looper_coll,
       h_pileup_coll;
+  std::vector<dqm::reco::MonitorElement*> h_TG_reco_coll, h_TG_assoc_coll, h_TG_assoc2_coll, h_TG_simul_coll, h_TG_looper_coll,
+      h_TG_pileup_coll;
+      
 };
 
 namespace {
@@ -119,16 +122,24 @@ private:
       const Histograms& histograms,
       const TrackingParticleRefVector& tPCeff,
       const truth::Graph& TGgraph,
+      const truth::LogicalGraphHitIndex& hitIndex,
       const edm::Event& event,
       const edm::EventSetup& setup,
       const reco::BeamSpot& bs,
       std::vector<std::tuple<TrackingParticle::Vector, TrackingParticle::Point>>& momVert_tPCeff,
-      std::vector<size_t>& selected_tPCeff) const;
+      std::vector<size_t>& selected_tPCeff,
+      std::vector<size_t>& selected_tgPCeff) const;
   size_t tpDR(const TrackingParticleRefVector& tPCeff,
               const std::vector<size_t>& selected_tPCeff,
               DynArray<float>& dR_tPCeff,
               DynArray<float>& dR_tPCeff_jet,
               const edm::View<reco::Candidate>* cores) const;
+  size_t tgpDR(const truth::Graph& TGgraph,
+               const truth::LogicalGraphHitIndex& hitIndex,
+               const std::vector<size_t>& selected_tPCeff,
+               DynArray<float>& dR_tPCeff,
+               DynArray<float>& dR_tPCeff_jet,
+               const edm::View<reco::Candidate>* cores) const;
   void trackDR(const edm::View<reco::Track>& trackCollection,
                const edm::View<reco::Track>& trackCollectionDr,
                DynArray<float>& dR_trk,
@@ -161,6 +172,8 @@ private:
   CosmicTrackingParticleSelector cosmictpSelector;
   TrackingParticleSelector dRtpSelector;
   std::unique_ptr<RecoTrackSelectorBase> dRTrackSelector;
+  TruthGraphParticleSelector tgpSelector;
+  TruthGraphParticleSelector dRtgpSelector;
 
   edm::EDGetTokenT<SimHitTPAssociationProducer::SimHitTPAssociationList> _simHitTpMapTag;
   edm::EDGetTokenT<edm::View<reco::Track>> labelTokenForDrCalculation;

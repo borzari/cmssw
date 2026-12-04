@@ -31,6 +31,7 @@ public:
                            bool intimeOnly,
                            bool chargedOnly,
                            bool stableOnly,
+                           bool hasSimOnly,
                            const std::vector<int> &pdgId = std::vector<int>(),
                            bool invertRapidityCut = false,
                            double minPhi = -3.2,
@@ -48,6 +49,7 @@ public:
         intimeOnly_(intimeOnly),
         chargedOnly_(chargedOnly),
         stableOnly_(stableOnly),
+        hasSimOnly_(hasSimOnly),
         pdgId_(pdgId),
         invertRapidityCut_(invertRapidityCut) {
     if (minPhi >= maxPhi) {
@@ -70,23 +72,13 @@ public:
 
   bool isCharged(const truth::Particle * tp) const { return (tp->charge() == 0 ? false : true); }
 
-  bool isInTime(const truth::Particle * tp) const { return (tp->data().bunchCrossing() == 0); }
+  bool isInTime(const truth::Particle * tp) const { return (tp->isInTime()); }
 
-  bool isSignal(const truth::Particle * tp) const {
-    return (tp->isSignal());
-  }
+  bool isSignal(const truth::Particle * tp) const { return (tp->isSignal()); }
 
-  // bool isStable(truth::Graph const& graph, uint32_t particleId) {
-  //   if (particleId >= graph.nParticles())
-  //     return false;
-
-  //   auto const& tp = graph.particles()[particleId];
-
-  //   return tp.hasGen() && tp.status == 1;
-  // }
-
-  // bool isStable(const truth::Particle * tp) { return tp->hasGen() && tp->status() == 1; }
   bool isStable(const truth::Particle * tp) const { return tp->hasGen() && tp->status() == 1; }
+
+  bool isHasSim(const truth::Particle * tp) const { return tp->hasSim(); }
 
   /// Operator() performs the selection: e.g. if (tPSelector(tp)) {...}
   /// https://stackoverflow.com/questions/14466620/c-template-specialization-calling-methods-on-types-that-could-be-pointers-or/14466705
@@ -106,14 +98,16 @@ public:
       return false;
 
     // select for particle type
-    if (!selectParticleType(tp)) {
+    if (!selectParticleType(tp))
       return false;
-    }
 
     // select only stable particles
-    if (stableOnly_ && !isStable(tp)) {
+    if (stableOnly_ && !isStable(tp))
       return false;
-    }
+
+    // select only hasSim particles
+    if (hasSimOnly_ && !isHasSim(tp))
+      return false;
 
     return selectKinematics(tp, hitIndex);
   }
@@ -139,10 +133,7 @@ public:
       return false;
     }
     auto const& v = tpVert.front().position();
-    // auto const& trackerHits = (hitIndex->directHits(truth::HitChannel::Tracker, tp->id())).size();
     auto const trackerHits = hitIndex->directHits(truth::HitChannel::Tracker, tp->id()).size();
-    // return (tp->numberOfTrackerLayers() >= minHit_ && ptOk(tp) && etaOk(tp) && phiOk(tp) &&
-    // return (trackerHits >= minHit_ && ptOk(tp) && etaOk(tp) && phiOk(tp) &&
     return (minHit_ >= 0 && trackerHits >= static_cast<decltype(trackerHits)>(minHit_) &&
             ptOk(tp) && etaOk(tp) && phiOk(tp) &&
             // vertex last to avoid to load it if not strictly necessary...
@@ -168,6 +159,7 @@ public:
   bool isIntimeOnly() const { return intimeOnly_; }
   bool isChargedOnly() const { return chargedOnly_; }
   bool isStableOnly() const { return stableOnly_; }
+  bool isHasSimOnly() const { return hasSimOnly_; }
   bool invertRapidityCut() const { return invertRapidityCut_; }
 
 private:
@@ -184,6 +176,7 @@ private:
   bool intimeOnly_;
   bool chargedOnly_;
   bool stableOnly_;
+  bool hasSimOnly_;
   std::vector<int> pdgId_;
   bool invertRapidityCut_;
 };
@@ -212,6 +205,7 @@ namespace reco {
                                         cfg.getParameter<bool>("intimeOnly"),
                                         cfg.getParameter<bool>("chargedOnly"),
                                         cfg.getParameter<bool>("stableOnly"),
+                                        cfg.getParameter<bool>("hasSimOnly"),
                                         cfg.getParameter<std::vector<int>>("pdgId"),
                                         cfg.getParameter<bool>("invertRapidityCut"),
                                         cfg.getParameter<double>("minPhi"),
@@ -230,6 +224,7 @@ namespace reco {
         desc.add<bool>("intimeOnly", false);
         desc.add<bool>("chargedOnly", true);
         desc.add<bool>("stableOnly", false);
+        desc.add<bool>("hasSimOnly", true);
         desc.add<std::vector<int>>("pdgId", {});
         desc.add<bool>("invertRapidityCut", false);
         desc.add<double>("minPhi", -3.2);

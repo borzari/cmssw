@@ -12,6 +12,7 @@ MTVHistoProducerAlgoForTrackerBlock = cms.PSet(
     TpSelectorForEfficiencyVsVTXZ = TpSelectorForEfficiencyVsVTXZBlock,
 
     ### tgp selectors for efficiency
+    generalTGpSelector             = generalTGpSelectorBlock,
     TGpSelectorForEfficiencyVsEta  = TGpSelectorForEfficiencyVsEtaBlock,
     TGpSelectorForEfficiencyVsPhi  = TGpSelectorForEfficiencyVsPhiBlock,
     TGpSelectorForEfficiencyVsPt   = TGpSelectorForEfficiencyVsPtBlock,
