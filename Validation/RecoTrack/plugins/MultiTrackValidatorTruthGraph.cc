@@ -1048,13 +1048,15 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
       LogTrace("TrackValidator") << "\n# of TrackingParticles: " << tPCeff.size() << "\n";
       int st(0);  //This counter counts the number of simulated tracks passing the MTV selection (i.e. tpSelector(tp) )
 
+      // ====================================================================================================
+      // This block can be used to process truth graph particles after passing through the pre-selection in
+      // Validation/RecoTrack/python/TrackingParticleSelectionForEfficiency_cfi.py
+      // TruthGraphParticleSelectionForEfficiency
+
       for (size_t id = 0; id < selected_tgPCeff.size(); ++id) {
         size_t iTGP = selected_tgPCeff[id];
         const truth::Particle particle(&TGgraph, iTGP);
 
-        // The selection is already done inside the fill method
-        // if (!selected(particle))
-        //   continue;
         unsigned int pureTracks = 0;
         std::vector<uint32_t> matchedIndices;
         [[maybe_unused]] float firstMatchedSharedEnergy = 0.f;
@@ -1064,7 +1066,7 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
 
             if (fromParticle(match.sharedEnergy(), TGtracks[match.index()])) {
               if (matchedIndices.empty())
-                firstMatchedSharedEnergy = match.sharedEnergy();
+                firstMatchedSharedEnergy = match.sharedEnergy() / (TGtracks[match.index()]).numberOfValidHits();
               matchedIndices.push_back(match.index());
               ++pureTracks;
             }
@@ -1073,6 +1075,36 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
 
         double dR = dR_tgPCeff[iTGP];
         double dR_jet = dR_tgPCeff_jet[iTGP];
+
+      // ====================================================================================================
+
+      // // ====================================================================================================
+      // // This commented out block can be used to process all truth graph particles, without any pre-selection
+      // // Block above has to be commented out if this is uncommented
+
+      // for (size_t id = 0; id < TGgraph.nParticles(); ++id) {
+      //   const truth::Particle particle(&TGgraph, id);
+
+      //   unsigned int pureTracks = 0;
+      //   std::vector<uint32_t> matchedIndices;
+      //   [[maybe_unused]] float firstMatchedSharedEnergy = 0.f;
+
+      //   if (id < TGtruthToReco.size()) {
+      //     for (auto const& match : TGtruthToReco[id]) {
+
+      //       if (fromParticle(match.sharedEnergy(), TGtracks[match.index()])) {
+      //         if (matchedIndices.empty())
+      //           firstMatchedSharedEnergy = match.sharedEnergy() / (TGtracks[match.index()]).numberOfValidHits();
+      //         matchedIndices.push_back(match.index());
+      //         ++pureTracks;
+      //       }
+      //     }
+      //   }
+
+      //   double dR = dR_tgPCeff[id];
+      //   double dR_jet = dR_tgPCeff_jet[id];
+
+      // // ====================================================================================================
 
         if (!doSimTrackPlots_)
           continue;
@@ -1434,20 +1466,23 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
         std::vector<uint32_t> matchedIndices;
         [[maybe_unused]] float firstMatchedSharedEnergy = 0.f;
         unsigned int nTGHits = 0;
+        bool didFirstPass = false;
 
         if (i < TGrecoToTruth.size()){
           for (auto const& match : TGrecoToTruth[i]) {
-
             if (fromParticle(match.sharedEnergy(), *track)) {
               const truth::Particle particle(&TGgraph, match.index());
-              isTGMatched = true;
-              if (particle.isSignal()) isTGSigMatched = true;
-              if (particle.charge() == 0) isTGChargeMatched = false;
-              nTGHits = TGhitIndex.directHits(truth::HitChannel::Tracker, match.index()).size();
-              if (matchedIndices.empty())
-                firstMatchedSharedEnergy = match.sharedEnergy();
-              matchedIndices.push_back(match.index());
-              ++TGnumAssocRecoTracks;
+              if (!didFirstPass) {
+                didFirstPass = true;
+                isTGMatched = true;
+                if (particle.charge() != track->charge()) isTGChargeMatched = false;
+                nTGHits = TGhitIndex.directHits(truth::HitChannel::Tracker, match.index()).size();
+                if (matchedIndices.empty())
+                  firstMatchedSharedEnergy = match.sharedEnergy() / (track->numberOfValidHits());
+                matchedIndices.push_back(match.index());
+                TGnumAssocRecoTracks = TGtruthToReco[match.index()].size();
+              }
+              if (isTGMatched && particle.isSignal()) isTGSigMatched = true;
             }
           }
         }

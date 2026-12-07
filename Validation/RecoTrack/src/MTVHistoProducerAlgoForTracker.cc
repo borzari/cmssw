@@ -3502,7 +3502,9 @@ void MTVHistoProducerAlgoForTracker::fill_generic_truthGraph_recoTrack_histos(co
   const bool paramsValid = !trackFromSeedFitFailed(track);
 
   if (paramsValid) {
-
+    histograms.h_TG_recoeta[count]->Fill(eta);
+    histograms.h_TG_recophi[count]->Fill(phi);
+    histograms.h_TG_recopT[count]->Fill(pt);
     histograms.h_TG_recopTvseta[count]->Fill(eta, pt);
     histograms.h_TG_recodxy[count]->Fill(dxy);
     histograms.h_TG_recodz[count]->Fill(dz);
