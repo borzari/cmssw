@@ -1642,424 +1642,844 @@ void MTVHistoProducerAlgoForTracker::bookRecoHistos(DQMStore::IBooker& ibook,
                         maxHit);
 
   if (doTruthGraphPlots_) {
-  histograms.h_TG_fakes.push_back(ibook.book1D("TG_fakes", "(TG) number of fake reco tracks", nintTracks, minTracks, maxTracks));
+      histograms.h_TG_tracks.push_back(
+        ibook.book1D("TG_tracks", "number of reconstructed tracks", nintTracks, minTracks, maxTracks));
+    histograms.h_TG_fakes.push_back(ibook.book1D("TG_fakes", "number of fake reco tracks", nintTracks, minTracks, maxTracks));
+    histograms.h_TG_charge.push_back(ibook.book1D("TG_charge", "charge", 3, -1.5, 1.5));
 
-  // these are needed to calculate efficiency during the harvesting for the automated validation
-  histograms.h_TG_reco2eta.push_back(
-      ibook.book1D("TG_num_reco2_eta", "(TG) N of selected reco track vs eta", nintEta, minEta, maxEta));
-  histograms.h_TG_assoc2eta.push_back(
-      ibook.book1D("TG_num_assoc(recoToSim)_eta", "(TG) N of associated (recoToSim) tracks vs eta", nintEta, minEta, maxEta));
-  histograms.h_TG_loopereta.push_back(ibook.book1D(
-      "TG_num_duplicate_eta", "(TG) N of associated (recoToSim) duplicate tracks vs eta", nintEta, minEta, maxEta));
-  if (!doSeedPlots_)
-    histograms.h_TG_misideta.push_back(ibook.book1D(
-        "TG_num_chargemisid_eta", "(TG) N of associated (recoToSim) charge misIDed tracks vs eta", nintEta, minEta, maxEta));
-  histograms.h_TG_pileupeta.push_back(
-      ibook.book1D("TG_num_pileup_eta", "(TG) N of associated (recoToSim) pileup tracks vs eta", nintEta, minEta, maxEta));
-  
-  histograms.h_TG_reco2pT.push_back(
-      make1DIfLogX(ibook, useLogPt, "TG_num_reco2_pT", "(TG) N of selected reco track vs pT", nintPt, minPt, maxPt));
-  histograms.h_TG_assoc2pT.push_back(make1DIfLogX(
-      ibook, useLogPt, "TG_num_assoc(recoToSim)_pT", "(TG) N of associated (recoToSim) tracks vs pT", nintPt, minPt, maxPt));
-  histograms.h_TG_looperpT.push_back(make1DIfLogX(
-      ibook, useLogPt, "TG_num_duplicate_pT", "(TG) N of associated (recoToSim) duplicate tracks vs pT", nintPt, minPt, maxPt));
-  if (!doSeedPlots_)
-    histograms.h_TG_misidpT.push_back(make1DIfLogX(ibook,
-                                                useLogPt,
-                                                "TG_num_chargemisid_pT",
-                                                "(TG) N of associated (recoToSim) charge misIDed tracks vs pT",
-                                                nintPt,
-                                                minPt,
-                                                maxPt));
-  histograms.h_TG_pileuppT.push_back(make1DIfLogX(
-      ibook, useLogPt, "TG_num_pileup_pT", "(TG) N of associated (recoToSim) pileup tracks vs pT", nintPt, minPt, maxPt));
-  
-  histograms.h_TG_reco2pTvseta.push_back(make2DIfLogY(ibook,
-                                                   useLogPt,
-                                                   "TG_num_reco2_pTvseta",
-                                                   "(TG) N of selected reco track in (pT-eta) plane",
-                                                   nintEta,
-                                                   minEta,
-                                                   maxEta,
-                                                   nintPt,
-                                                   minPt,
-                                                   maxPt));
-  histograms.h_TG_assoc2pTvseta.push_back(make2DIfLogY(ibook,
+    histograms.h_TG_hits.push_back(ibook.book1D("TG_hits", "number of hits per track", nintHit, minHit, maxHit));
+    histograms.h_TG_losthits.push_back(ibook.book1D("TG_losthits", "number of lost hits per track", nintHit, minHit, maxHit));
+    histograms.h_TG_nchi2.push_back(ibook.book1D("TG_chi2", "normalized #chi^{2}", 200, 0, 20));
+    histograms.h_TG_nchi2_prob.push_back(ibook.book1D("TG_chi2_prob", "normalized #chi^{2} probability", 100, 0, 1));
+
+    histograms.h_TG_nmisslayers_inner.push_back(
+        ibook.book1D("TG_missing_inner_layers", "number of missing inner layers", nintLayers, minLayers, maxLayers));
+    histograms.h_TG_nmisslayers_outer.push_back(
+        ibook.book1D("TG_missing_outer_layers", "number of missing outer layers", nintLayers, minLayers, maxLayers));
+
+    histograms.h_TG_algo.push_back(
+        ibook.book1D("TG_h_algo", "Tracks by algo", reco::TrackBase::algoSize, 0., double(reco::TrackBase::algoSize)));
+    for (size_t ibin = 0; ibin < reco::TrackBase::algoSize - 1; ibin++)
+      histograms.h_TG_algo.back()->setBinLabel(ibin + 1, reco::TrackBase::algoNames[ibin]);
+    histograms.h_TG_algo.back()->disableAlphanumeric();
+
+    /// these are needed to calculate efficiency during the harvesting for the automated validation
+    histograms.h_TG_recoeta.push_back(ibook.book1D("TG_num_reco_eta", "N of reco track vs eta", nintEta, minEta, maxEta));
+    histograms.h_TG_reco2eta.push_back(
+        ibook.book1D("TG_num_reco2_eta", "N of selected reco track vs eta", nintEta, minEta, maxEta));
+    histograms.h_TG_assoc2eta.push_back(
+        ibook.book1D("TG_num_assoc(recoToSim)_eta", "N of associated (recoToSim) tracks vs eta", nintEta, minEta, maxEta));
+    histograms.h_TG_loopereta.push_back(ibook.book1D(
+        "TG_num_duplicate_eta", "N of associated (recoToSim) duplicate tracks vs eta", nintEta, minEta, maxEta));
+    if (!doSeedPlots_)
+      histograms.h_TG_misideta.push_back(ibook.book1D(
+          "TG_num_chargemisid_eta", "N of associated (recoToSim) charge misIDed tracks vs eta", nintEta, minEta, maxEta));
+    histograms.h_TG_pileupeta.push_back(
+        ibook.book1D("TG_num_pileup_eta", "N of associated (recoToSim) pileup tracks vs eta", nintEta, minEta, maxEta));
+    //
+    histograms.h_TG_recopT.push_back(
+        make1DIfLogX(ibook, useLogPt, "TG_num_reco_pT", "N of reco track vs pT", nintPt, minPt, maxPt));
+    histograms.h_TG_reco2pT.push_back(
+        make1DIfLogX(ibook, useLogPt, "TG_num_reco2_pT", "N of selected reco track vs pT", nintPt, minPt, maxPt));
+    histograms.h_TG_assoc2pT.push_back(make1DIfLogX(
+        ibook, useLogPt, "TG_num_assoc(recoToSim)_pT", "N of associated (recoToSim) tracks vs pT", nintPt, minPt, maxPt));
+    histograms.h_TG_looperpT.push_back(make1DIfLogX(
+        ibook, useLogPt, "TG_num_duplicate_pT", "N of associated (recoToSim) duplicate tracks vs pT", nintPt, minPt, maxPt));
+    if (!doSeedPlots_)
+      histograms.h_TG_misidpT.push_back(make1DIfLogX(ibook,
+                                                  useLogPt,
+                                                  "TG_num_chargemisid_pT",
+                                                  "N of associated (recoToSim) charge misIDed tracks vs pT",
+                                                  nintPt,
+                                                  minPt,
+                                                  maxPt));
+    histograms.h_TG_pileuppT.push_back(make1DIfLogX(
+        ibook, useLogPt, "TG_num_pileup_pT", "N of associated (recoToSim) pileup tracks vs pT", nintPt, minPt, maxPt));
+    //
+    histograms.h_TG_recopTvseta.push_back(make2DIfLogY(ibook,
                                                     useLogPt,
-                                                    "TG_num_assoc(recoToSim)_pTvseta",
-                                                    "(TG) N of associated (recoToSim) tracks in (pT-eta) plane",
+                                                    "TG_num_reco_pTvseta",
+                                                    "N of reco track in (pT-eta) plane",
                                                     nintEta,
                                                     minEta,
                                                     maxEta,
                                                     nintPt,
                                                     minPt,
                                                     maxPt));
-  histograms.h_TG_looperpTvseta.push_back(make2DIfLogY(ibook,
-                                                    useLogPt,
-                                                    "TG_num_duplicate_pTvseta",
-                                                    "(TG) N of associated (recoToSim) duplicate tracks in (pT-eta) plane",
-                                                    nintEta,
-                                                    minEta,
-                                                    maxEta,
-                                                    nintPt,
-                                                    minPt,
-                                                    maxPt));
-  if (!doSeedPlots_)
-    histograms.h_TG_misidpTvseta.push_back(
-        make2DIfLogY(ibook,
-                     useLogPt,
-                     "TG_num_chargemisid_pTvseta",
-                     "(TG) N of associated (recoToSim) charge misIDed tracks in (pT-eta) plane",
-                     nintEta,
-                     minEta,
-                     maxEta,
-                     nintPt,
-                     minPt,
-                     maxPt));
-  histograms.h_TG_pileuppTvseta.push_back(make2DIfLogY(ibook,
-                                                    useLogPt,
-                                                    "TG_num_pileup_pTvseta",
-                                                    "(TG) N of associated (recoToSim) pileup tracks in (pT-eta) plane",
-                                                    nintEta,
-                                                    minEta,
-                                                    maxEta,
-                                                    nintPt,
-                                                    minPt,
-                                                    maxPt));
-  
-  histograms.h_TG_assoc2hit.push_back(
-      ibook.book1D("TG_num_assoc(recoToSim)_hit", "(TG) N of associated (recoToSim) tracks vs hit", nintHit, minHit, maxHit));
-  histograms.h_TG_looperhit.push_back(ibook.book1D(
-      "TG_num_duplicate_hit", "(TG) N of associated (recoToSim) duplicate tracks vs hit", nintHit, minHit, maxHit));
-  if (!doSeedPlots_)
-    histograms.h_TG_misidhit.push_back(ibook.book1D(
-        "TG_num_chargemisid_hit", "(TG) N of associated (recoToSim) charge misIDed tracks vs hit", nintHit, minHit, maxHit));
-  histograms.h_TG_pileuphit.push_back(
-      ibook.book1D("TG_num_pileup_hit", "(TG) N of associated (recoToSim) pileup tracks vs hit", nintHit, minHit, maxHit));
-  
-  histograms.h_TG_assoc2layer.push_back(ibook.book1D(
-      "TG_num_assoc(recoToSim)_layer", "(TG) N of associated (recoToSim) tracks vs layer", nintLayers, minLayers, maxLayers));
-  histograms.h_TG_looperlayer.push_back(ibook.book1D(
-      "TG_num_duplicate_layer", "(TG) N of associated (recoToSim) duplicate tracks vs layer", nintLayers, minLayers, maxLayers));
-  if (!doSeedPlots_)
-    histograms.h_TG_misidlayer.push_back(ibook.book1D("TG_num_chargemisid_layer",
-                                                   "(TG) N of associated (recoToSim) charge misIDed tracks vs layer",
-                                                   nintLayers,
-                                                   minLayers,
-                                                   maxLayers));
-  histograms.h_TG_pileuplayer.push_back(ibook.book1D(
-      "TG_num_pileup_layer", "(TG) N of associated (recoToSim) pileup tracks vs layer", nintLayers, minLayers, maxLayers));
-  
-  histograms.h_TG_assoc2pixellayer.push_back(ibook.book1D("TG_num_assoc(recoToSim)_pixellayer",
-                                                       "(TG) N of associated (recoToSim) tracks vs pixellayer",
-                                                       nintLayers,
-                                                       minLayers,
-                                                       maxLayers));
-  histograms.h_TG_looperpixellayer.push_back(ibook.book1D("TG_num_duplicate_pixellayer",
-                                                       "(TG) N of associated (recoToSim) duplicate tracks vs pixellayer",
-                                                       nintLayers,
-                                                       minLayers,
-                                                       maxLayers));
-  if (!doSeedPlots_)
-    histograms.h_TG_misidpixellayer.push_back(
-        ibook.book1D("TG_num_chargemisid_pixellayer",
-                     "(TG) N of associated (recoToSim) charge misIDed tracks vs pixellayer",
-                     nintLayers,
-                     minLayers,
-                     maxLayers));
-  histograms.h_TG_pileuppixellayer.push_back(ibook.book1D("TG_num_pileup_pixellayer",
-                                                       "(TG) N of associated (recoToSim) pileup tracks vs pixellayer",
-                                                       nintLayers,
-                                                       minLayers,
-                                                       maxLayers));
-  
-  histograms.h_TG_reco3Dlayer.push_back(
-      ibook.book1D("num_reco_3Dlayer", "N of reco track vs 3D layer", nintLayers, minLayers, maxLayers));
-  histograms.h_TG_assoc23Dlayer.push_back(ibook.book1D("TG_num_assoc(recoToSim)_3Dlayer",
-                                                    "(TG) N of associated (recoToSim) tracks vs 3D layer",
-                                                    nintLayers,
-                                                    minLayers,
-                                                    maxLayers));
-  histograms.h_TG_looper3Dlayer.push_back(ibook.book1D("TG_num_duplicate_3Dlayer",
-                                                    "(TG) N of associated (recoToSim) duplicate tracks vs 3D layer",
-                                                    nintLayers,
-                                                    minLayers,
-                                                    maxLayers));
-  if (!doSeedPlots_)
-    histograms.h_TG_misid3Dlayer.push_back(ibook.book1D("TG_num_chargemisid_3Dlayer",
-                                                     "(TG) N of associated (recoToSim) charge misIDed tracks vs 3D layer",
+    histograms.h_TG_reco2pTvseta.push_back(make2DIfLogY(ibook,
+                                                     useLogPt,
+                                                     "TG_num_reco2_pTvseta",
+                                                     "N of selected reco track in (pT-eta) plane",
+                                                     nintEta,
+                                                     minEta,
+                                                     maxEta,
+                                                     nintPt,
+                                                     minPt,
+                                                     maxPt));
+    histograms.h_TG_assoc2pTvseta.push_back(make2DIfLogY(ibook,
+                                                      useLogPt,
+                                                      "TG_num_assoc(recoToSim)_pTvseta",
+                                                      "N of associated (recoToSim) tracks in (pT-eta) plane",
+                                                      nintEta,
+                                                      minEta,
+                                                      maxEta,
+                                                      nintPt,
+                                                      minPt,
+                                                      maxPt));
+    histograms.h_TG_looperpTvseta.push_back(make2DIfLogY(ibook,
+                                                      useLogPt,
+                                                      "TG_num_duplicate_pTvseta",
+                                                      "N of associated (recoToSim) duplicate tracks in (pT-eta) plane",
+                                                      nintEta,
+                                                      minEta,
+                                                      maxEta,
+                                                      nintPt,
+                                                      minPt,
+                                                      maxPt));
+    if (!doSeedPlots_)
+      histograms.h_TG_misidpTvseta.push_back(
+          make2DIfLogY(ibook,
+                       useLogPt,
+                       "TG_num_chargemisid_pTvseta",
+                       "N of associated (recoToSim) charge misIDed tracks in (pT-eta) plane",
+                       nintEta,
+                       minEta,
+                       maxEta,
+                       nintPt,
+                       minPt,
+                       maxPt));
+    histograms.h_TG_pileuppTvseta.push_back(make2DIfLogY(ibook,
+                                                      useLogPt,
+                                                      "TG_num_pileup_pTvseta",
+                                                      "N of associated (recoToSim) pileup tracks in (pT-eta) plane",
+                                                      nintEta,
+                                                      minEta,
+                                                      maxEta,
+                                                      nintPt,
+                                                      minPt,
+                                                      maxPt));
+    //
+    histograms.h_TG_recohit.push_back(ibook.book1D("TG_num_reco_hit", "N of reco track vs hit", nintHit, minHit, maxHit));
+    histograms.h_TG_assoc2hit.push_back(
+        ibook.book1D("TG_num_assoc(recoToSim)_hit", "N of associated (recoToSim) tracks vs hit", nintHit, minHit, maxHit));
+    histograms.h_TG_looperhit.push_back(ibook.book1D(
+        "TG_num_duplicate_hit", "N of associated (recoToSim) duplicate tracks vs hit", nintHit, minHit, maxHit));
+    if (!doSeedPlots_)
+      histograms.h_TG_misidhit.push_back(ibook.book1D(
+          "TG_num_chargemisid_hit", "N of associated (recoToSim) charge misIDed tracks vs hit", nintHit, minHit, maxHit));
+    histograms.h_TG_pileuphit.push_back(
+        ibook.book1D("TG_num_pileup_hit", "N of associated (recoToSim) pileup tracks vs hit", nintHit, minHit, maxHit));
+    //
+    histograms.h_TG_recolayer.push_back(
+        ibook.book1D("TG_num_reco_layer", "N of reco track vs layer", nintLayers, minLayers, maxLayers));
+    histograms.h_TG_assoc2layer.push_back(ibook.book1D(
+        "TG_num_assoc(recoToSim)_layer", "N of associated (recoToSim) tracks vs layer", nintLayers, minLayers, maxLayers));
+    histograms.h_TG_looperlayer.push_back(ibook.book1D(
+        "TG_num_duplicate_layer", "N of associated (recoToSim) duplicate tracks vs layer", nintLayers, minLayers, maxLayers));
+    if (!doSeedPlots_)
+      histograms.h_TG_misidlayer.push_back(ibook.book1D("TG_num_chargemisid_layer",
+                                                     "N of associated (recoToSim) charge misIDed tracks vs layer",
                                                      nintLayers,
                                                      minLayers,
                                                      maxLayers));
-  histograms.h_TG_pileup3Dlayer.push_back(ibook.book1D(
-      "TG_num_pileup_3Dlayer", "(TG) N of associated (recoToSim) pileup tracks vs 3D layer", nintLayers, minLayers, maxLayers));
-  
-  histograms.h_TG_reco2pu.push_back(ibook.book1D("TG_num_reco2_pu", "(TG) N of selected reco track vs pu", nintPu, minPu, maxPu));
-  histograms.h_TG_assoc2pu.push_back(
-      ibook.book1D("TG_num_assoc(recoToSim)_pu", "(TG) N of associated (recoToSim) tracks vs pu", nintPu, minPu, maxPu));
-  histograms.h_TG_looperpu.push_back(
-      ibook.book1D("TG_num_duplicate_pu", "(TG) N of associated (recoToSim) duplicate tracks vs pu", nintPu, minPu, maxPu));
-  if (!doSeedPlots_)
-    histograms.h_TG_misidpu.push_back(ibook.book1D(
-        "TG_num_chargemisid_pu", "(TG) N of associated (recoToSim) charge misIDed tracks vs pu", nintPu, minPu, maxPu));
-  histograms.h_TG_pileuppu.push_back(
-      ibook.book1D("TG_num_pileup_pu", "(TG) N of associated (recoToSim) pileup tracks vs pu", nintPu, minPu, maxPu));
-  
-  histograms.h_TG_assoc2phi.push_back(
-      ibook.book1D("TG_num_assoc(recoToSim)_phi", "(TG) N of associated (recoToSim) tracks vs phi", nintPhi, minPhi, maxPhi));
-  histograms.h_TG_looperphi.push_back(ibook.book1D(
-      "TG_num_duplicate_phi", "(TG) N of associated (recoToSim) duplicate tracks vs phi", nintPhi, minPhi, maxPhi));
-  if (!doSeedPlots_)
-    histograms.h_TG_misidphi.push_back(ibook.book1D(
-        "TG_num_chargemisid_phi", "(TG) N of associated (recoToSim) charge misIDed tracks vs phi", nintPhi, minPhi, maxPhi));
-  histograms.h_TG_pileupphi.push_back(
-      ibook.book1D("TG_num_pileup_phi", "(TG) N of associated (recoToSim) pileup tracks vs phi", nintPhi, minPhi, maxPhi));
+    histograms.h_TG_pileuplayer.push_back(ibook.book1D(
+        "TG_num_pileup_layer", "N of associated (recoToSim) pileup tracks vs layer", nintLayers, minLayers, maxLayers));
+    //
+    histograms.h_TG_recopixellayer.push_back(
+        ibook.book1D("TG_num_reco_pixellayer", "N of reco track vs pixellayer", nintLayers, minLayers, maxLayers));
+    histograms.h_TG_assoc2pixellayer.push_back(ibook.book1D("TG_num_assoc(recoToSim)_pixellayer",
+                                                         "N of associated (recoToSim) tracks vs pixellayer",
+                                                         nintLayers,
+                                                         minLayers,
+                                                         maxLayers));
+    histograms.h_TG_looperpixellayer.push_back(ibook.book1D("TG_num_duplicate_pixellayer",
+                                                         "N of associated (recoToSim) duplicate tracks vs pixellayer",
+                                                         nintLayers,
+                                                         minLayers,
+                                                         maxLayers));
+    if (!doSeedPlots_)
+      histograms.h_TG_misidpixellayer.push_back(
+          ibook.book1D("TG_num_chargemisid_pixellayer",
+                       "N of associated (recoToSim) charge misIDed tracks vs pixellayer",
+                       nintLayers,
+                       minLayers,
+                       maxLayers));
+    histograms.h_TG_pileuppixellayer.push_back(ibook.book1D("TG_num_pileup_pixellayer",
+                                                         "N of associated (recoToSim) pileup tracks vs pixellayer",
+                                                         nintLayers,
+                                                         minLayers,
+                                                         maxLayers));
+    //
+    histograms.h_TG_reco3Dlayer.push_back(
+        ibook.book1D("TG_num_reco_3Dlayer", "N of reco track vs 3D layer", nintLayers, minLayers, maxLayers));
+    histograms.h_TG_assoc23Dlayer.push_back(ibook.book1D("TG_num_assoc(recoToSim)_3Dlayer",
+                                                      "N of associated (recoToSim) tracks vs 3D layer",
+                                                      nintLayers,
+                                                      minLayers,
+                                                      maxLayers));
+    histograms.h_TG_looper3Dlayer.push_back(ibook.book1D("TG_num_duplicate_3Dlayer",
+                                                      "N of associated (recoToSim) duplicate tracks vs 3D layer",
+                                                      nintLayers,
+                                                      minLayers,
+                                                      maxLayers));
+    if (!doSeedPlots_)
+      histograms.h_TG_misid3Dlayer.push_back(ibook.book1D("TG_num_chargemisid_3Dlayer",
+                                                       "N of associated (recoToSim) charge misIDed tracks vs 3D layer",
+                                                       nintLayers,
+                                                       minLayers,
+                                                       maxLayers));
+    histograms.h_TG_pileup3Dlayer.push_back(ibook.book1D(
+        "TG_num_pileup_3Dlayer", "N of associated (recoToSim) pileup tracks vs 3D layer", nintLayers, minLayers, maxLayers));
+    //
+    histograms.h_TG_recopu.push_back(ibook.book1D("TG_num_reco_pu", "N of reco track vs pu", nintPu, minPu, maxPu));
+    histograms.h_TG_reco2pu.push_back(ibook.book1D("TG_num_reco2_pu", "N of selected reco track vs pu", nintPu, minPu, maxPu));
+    histograms.h_TG_assoc2pu.push_back(
+        ibook.book1D("TG_num_assoc(recoToSim)_pu", "N of associated (recoToSim) tracks vs pu", nintPu, minPu, maxPu));
+    histograms.h_TG_looperpu.push_back(
+        ibook.book1D("TG_num_duplicate_pu", "N of associated (recoToSim) duplicate tracks vs pu", nintPu, minPu, maxPu));
+    if (!doSeedPlots_)
+      histograms.h_TG_misidpu.push_back(ibook.book1D(
+          "TG_num_chargemisid_pu", "N of associated (recoToSim) charge misIDed tracks vs pu", nintPu, minPu, maxPu));
+    histograms.h_TG_pileuppu.push_back(
+        ibook.book1D("TG_num_pileup_pu", "N of associated (recoToSim) pileup tracks vs pu", nintPu, minPu, maxPu));
+    //
+    histograms.h_TG_recophi.push_back(ibook.book1D("TG_num_reco_phi", "N of reco track vs phi", nintPhi, minPhi, maxPhi));
+    histograms.h_TG_assoc2phi.push_back(
+        ibook.book1D("TG_num_assoc(recoToSim)_phi", "N of associated (recoToSim) tracks vs phi", nintPhi, minPhi, maxPhi));
+    histograms.h_TG_looperphi.push_back(ibook.book1D(
+        "TG_num_duplicate_phi", "N of associated (recoToSim) duplicate tracks vs phi", nintPhi, minPhi, maxPhi));
+    if (!doSeedPlots_)
+      histograms.h_TG_misidphi.push_back(ibook.book1D(
+          "TG_num_chargemisid_phi", "N of associated (recoToSim) charge misIDed tracks vs phi", nintPhi, minPhi, maxPhi));
+    histograms.h_TG_pileupphi.push_back(
+        ibook.book1D("TG_num_pileup_phi", "N of associated (recoToSim) pileup tracks vs phi", nintPhi, minPhi, maxPhi));
 
-  histograms.h_TG_assoc2dxy.push_back(
-      ibook.book1D("TG_num_assoc(recoToSim)_dxy", "(TG) N of associated (recoToSim) tracks vs dxy", nintDxy, minDxy, maxDxy));
-  histograms.h_TG_looperdxy.push_back(
-      ibook.book1D("TG_num_duplicate_dxy", "(TG) N of associated (recoToSim) looper tracks vs dxy", nintDxy, minDxy, maxDxy));
-  if (!doSeedPlots_)
-    histograms.h_TG_misiddxy.push_back(ibook.book1D(
-        "TG_num_chargemisid_dxy", "(TG) N of associated (recoToSim) charge misIDed tracks vs dxy", nintDxy, minDxy, maxDxy));
-  histograms.h_TG_pileupdxy.push_back(
-      ibook.book1D("TG_num_pileup_dxy", "(TG) N of associated (recoToSim) pileup tracks vs dxy", nintDxy, minDxy, maxDxy));
+    histograms.h_TG_recodxy.push_back(ibook.book1D("TG_num_reco_dxy", "N of reco track vs dxy", nintDxy, minDxy, maxDxy));
+    histograms.h_TG_assoc2dxy.push_back(
+        ibook.book1D("TG_num_assoc(recoToSim)_dxy", "N of associated (recoToSim) tracks vs dxy", nintDxy, minDxy, maxDxy));
+    histograms.h_TG_looperdxy.push_back(
+        ibook.book1D("TG_num_duplicate_dxy", "N of associated (recoToSim) looper tracks vs dxy", nintDxy, minDxy, maxDxy));
+    if (!doSeedPlots_)
+      histograms.h_TG_misiddxy.push_back(ibook.book1D(
+          "TG_num_chargemisid_dxy", "N of associated (recoToSim) charge misIDed tracks vs dxy", nintDxy, minDxy, maxDxy));
+    histograms.h_TG_pileupdxy.push_back(
+        ibook.book1D("TG_num_pileup_dxy", "N of associated (recoToSim) pileup tracks vs dxy", nintDxy, minDxy, maxDxy));
 
-  histograms.h_TG_assoc2dz.push_back(
-      ibook.book1D("TG_num_assoc(recoToSim)_dz", "(TG) N of associated (recoToSim) tracks vs dz", nintDz, minDz, maxDz));
-  histograms.h_TG_looperdz.push_back(
-      ibook.book1D("TG_num_duplicate_dz", "(TG) N of associated (recoToSim) looper tracks vs dz", nintDz, minDz, maxDz));
-  if (!doSeedPlots_)
-    histograms.h_TG_misiddz.push_back(ibook.book1D(
-        "TG_num_chargemisid_versus_dz", "(TG) N of associated (recoToSim) charge misIDed tracks vs dz", nintDz, minDz, maxDz));
-  histograms.h_TG_pileupdz.push_back(
-      ibook.book1D("TG_num_pileup_dz", "(TG) N of associated (recoToSim) pileup tracks vs dz", nintDz, minDz, maxDz));
+    histograms.h_TG_recodz.push_back(ibook.book1D("TG_num_reco_dz", "N of reco track vs dz", nintDz, minDz, maxDz));
+    histograms.h_TG_assoc2dz.push_back(
+        ibook.book1D("TG_num_assoc(recoToSim)_dz", "N of associated (recoToSim) tracks vs dz", nintDz, minDz, maxDz));
+    histograms.h_TG_looperdz.push_back(
+        ibook.book1D("TG_num_duplicate_dz", "N of associated (recoToSim) looper tracks vs dz", nintDz, minDz, maxDz));
+    if (!doSeedPlots_)
+      histograms.h_TG_misiddz.push_back(ibook.book1D(
+          "TG_num_chargemisid_versus_dz", "N of associated (recoToSim) charge misIDed tracks vs dz", nintDz, minDz, maxDz));
+    histograms.h_TG_pileupdz.push_back(
+        ibook.book1D("TG_num_pileup_dz", "N of associated (recoToSim) pileup tracks vs dz", nintDz, minDz, maxDz));
 
-  histograms.h_TG_assoc2vertpos.push_back(
-      make1DIfLogX(ibook,
-                   useLogVertpos,
-                   "TG_num_assoc(recoToSim)_vertpos",
-                   "(TG) N of associated (recoToSim) tracks vs transverse ref point position",
-                   nintVertpos,
-                   minVertpos,
-                   maxVertpos));
-  histograms.h_TG_loopervertpos.push_back(
-      make1DIfLogX(ibook,
-                   useLogVertpos,
-                   "TG_num_duplicate_vertpos",
-                   "(TG) N of associated (recoToSim) looper tracks vs transverse ref point position",
-                   nintVertpos,
-                   minVertpos,
-                   maxVertpos));
-  histograms.h_TG_pileupvertpos.push_back(
-      make1DIfLogX(ibook,
-                   useLogVertpos,
-                   "TG_num_pileup_vertpos",
-                   "(TG) N of associated (recoToSim) pileup tracks vs transverse ref point position",
-                   nintVertpos,
-                   minVertpos,
-                   maxVertpos));
+    histograms.h_TG_recovertpos.push_back(make1DIfLogX(ibook,
+                                                    useLogVertpos,
+                                                    "TG_num_reco_vertpos",
+                                                    "N of reconstructed tracks vs transverse ref point position",
+                                                    nintVertpos,
+                                                    minVertpos,
+                                                    maxVertpos));
+    histograms.h_TG_assoc2vertpos.push_back(
+        make1DIfLogX(ibook,
+                     useLogVertpos,
+                     "TG_num_assoc(recoToSim)_vertpos",
+                     "N of associated (recoToSim) tracks vs transverse ref point position",
+                     nintVertpos,
+                     minVertpos,
+                     maxVertpos));
+    histograms.h_TG_loopervertpos.push_back(
+        make1DIfLogX(ibook,
+                     useLogVertpos,
+                     "TG_num_duplicate_vertpos",
+                     "N of associated (recoToSim) looper tracks vs transverse ref point position",
+                     nintVertpos,
+                     minVertpos,
+                     maxVertpos));
+    histograms.h_TG_pileupvertpos.push_back(
+        make1DIfLogX(ibook,
+                     useLogVertpos,
+                     "TG_num_pileup_vertpos",
+                     "N of associated (recoToSim) pileup tracks vs transverse ref point position",
+                     nintVertpos,
+                     minVertpos,
+                     maxVertpos));
 
-  histograms.h_TG_assoc2zpos.push_back(ibook.book1D("TG_num_assoc(recoToSim)_zpos",
-                                                 "(TG) N of associated (recoToSim) tracks vs transverse ref point position",
-                                                 nintZpos,
-                                                 minZpos,
-                                                 maxZpos));
-  histograms.h_TG_looperzpos.push_back(
-      ibook.book1D("TG_num_duplicate_zpos",
-                   "(TG) N of associated (recoToSim) looper tracks vs transverse ref point position",
-                   nintZpos,
-                   minZpos,
-                   maxZpos));
-  histograms.h_TG_pileupzpos.push_back(
-      ibook.book1D("TG_num_pileup_zpos",
-                   "(TG) N of associated (recoToSim) pileup tracks vs transverse ref point position",
-                   nintZpos,
-                   minZpos,
-                   maxZpos));
+    histograms.h_TG_recozpos.push_back(ibook.book1D(
+        "TG_num_reco_zpos", "N of reconstructed tracks vs transverse ref point position", nintZpos, minZpos, maxZpos));
+    histograms.h_TG_assoc2zpos.push_back(ibook.book1D("TG_num_assoc(recoToSim)_zpos",
+                                                   "N of associated (recoToSim) tracks vs transverse ref point position",
+                                                   nintZpos,
+                                                   minZpos,
+                                                   maxZpos));
+    histograms.h_TG_looperzpos.push_back(
+        ibook.book1D("TG_num_duplicate_zpos",
+                     "N of associated (recoToSim) looper tracks vs transverse ref point position",
+                     nintZpos,
+                     minZpos,
+                     maxZpos));
+    histograms.h_TG_pileupzpos.push_back(
+        ibook.book1D("TG_num_pileup_zpos",
+                     "N of associated (recoToSim) pileup tracks vs transverse ref point position",
+                     nintZpos,
+                     minZpos,
+                     maxZpos));
 
-  histograms.h_TG_assoc2dr.push_back(make1DIfLogX(ibook,
-                                               true,
-                                               "TG_num_assoc(recoToSim)_dr",
-                                               "(TG) N of associated tracks (recoToSim) vs dR",
-                                               nintdr,
-                                               log10(mindr),
-                                               log10(maxdr)));
-  histograms.h_TG_looperdr.push_back(make1DIfLogX(ibook,
-                                               true,
-                                               "TG_num_duplicate_dr",
-                                               "(TG) N of associated (recoToSim) looper tracks vs dR",
-                                               nintdr,
-                                               log10(mindr),
-                                               log10(maxdr)));
-  histograms.h_TG_pileupdr.push_back(make1DIfLogX(ibook,
-                                               true,
-                                               "TG_num_pileup_dr",
-                                               "(TG) N of associated (recoToSim) pileup tracks vs dR",
-                                               nintdr,
-                                               log10(mindr),
-                                               log10(maxdr)));
+    histograms.h_TG_recodr.push_back(
+        make1DIfLogX(ibook, true, "TG_num_reco_dr", "N of reconstructed tracks vs dR", nintdr, log10(mindr), log10(maxdr)));
+    histograms.h_TG_assoc2dr.push_back(make1DIfLogX(ibook,
+                                                 true,
+                                                 "TG_num_assoc(recoToSim)_dr",
+                                                 "N of associated tracks (recoToSim) vs dR",
+                                                 nintdr,
+                                                 log10(mindr),
+                                                 log10(maxdr)));
+    histograms.h_TG_looperdr.push_back(make1DIfLogX(ibook,
+                                                 true,
+                                                 "TG_num_duplicate_dr",
+                                                 "N of associated (recoToSim) looper tracks vs dR",
+                                                 nintdr,
+                                                 log10(mindr),
+                                                 log10(maxdr)));
+    histograms.h_TG_pileupdr.push_back(make1DIfLogX(ibook,
+                                                 true,
+                                                 "TG_num_pileup_dr",
+                                                 "N of associated (recoToSim) pileup tracks vs dR",
+                                                 nintdr,
+                                                 log10(mindr),
+                                                 log10(maxdr)));
 
-  histograms.h_TG_assoc2drj.push_back(make1DIfLogX(ibook,
-                                                true,
-                                                "TG_num_assoc(recoToSim)_drj",
-                                                "(TG) N of associated tracks (recoToSim) vs dR(track,jet)",
-                                                nintdrj,
-                                                log10(mindrj),
-                                                log10(maxdrj)));
-  histograms.h_TG_looperdrj.push_back(make1DIfLogX(ibook,
-                                                true,
-                                                "TG_num_duplicate_drj",
-                                                "(TG) N of associated (recoToSim) looper tracks vs dR(track,jet)",
-                                                nintdrj,
-                                                log10(mindrj),
-                                                log10(maxdrj)));
-  histograms.h_TG_pileupdrj.push_back(make1DIfLogX(ibook,
-                                                true,
-                                                "TG_num_pileup_drj",
-                                                "(TG) N of associated (recoToSim) pileup tracks vs dR(track,jet)",
-                                                nintdrj,
-                                                log10(mindrj),
-                                                log10(maxdrj)));
+    histograms.h_TG_recodrj.push_back(make1DIfLogX(
+        ibook, true, "TG_num_reco_drj", "N of reconstructed tracks vs dR(track,jet)", nintdrj, log10(mindrj), log10(maxdrj)));
+    histograms.h_TG_assoc2drj.push_back(make1DIfLogX(ibook,
+                                                  true,
+                                                  "TG_num_assoc(recoToSim)_drj",
+                                                  "N of associated tracks (recoToSim) vs dR(track,jet)",
+                                                  nintdrj,
+                                                  log10(mindrj),
+                                                  log10(maxdrj)));
+    histograms.h_TG_looperdrj.push_back(make1DIfLogX(ibook,
+                                                  true,
+                                                  "TG_num_duplicate_drj",
+                                                  "N of associated (recoToSim) looper tracks vs dR(track,jet)",
+                                                  nintdrj,
+                                                  log10(mindrj),
+                                                  log10(maxdrj)));
+    histograms.h_TG_pileupdrj.push_back(make1DIfLogX(ibook,
+                                                  true,
+                                                  "TG_num_pileup_drj",
+                                                  "N of associated (recoToSim) pileup tracks vs dR(track,jet)",
+                                                  nintdrj,
+                                                  log10(mindrj),
+                                                  log10(maxdrj)));
 
-  histograms.h_TG_assoc2_simpvz.push_back(ibook.book1D(
-      "TG_num_assoc(recoToSim)_simpvz", "(TG) N of associated tracks (recoToSim) vs. sim PV z", nintPVz, minPVz, maxPVz));
-  histograms.h_TG_looper_simpvz.push_back(ibook.book1D(
-      "TG_num_duplicate_simpvz", "(TG) N of associated (recoToSim) looper tracks vs. sim PV z", nintPVz, minPVz, maxPVz));
-  histograms.h_TG_pileup_simpvz.push_back(ibook.book1D(
-      "TG_num_pileup_simpvz", "(TG) N of associated (recoToSim) pileup tracks vs. sim PV z", nintPVz, minPVz, maxPVz));
+    histograms.h_TG_reco_simpvz.push_back(
+        ibook.book1D("TG_num_reco_simpvz", "N of reco track vs. sim PV z", nintPVz, minPVz, maxPVz));
+    histograms.h_TG_assoc2_simpvz.push_back(ibook.book1D(
+        "TG_num_assoc(recoToSim)_simpvz", "N of associated tracks (recoToSim) vs. sim PV z", nintPVz, minPVz, maxPVz));
+    histograms.h_TG_looper_simpvz.push_back(ibook.book1D(
+        "TG_num_duplicate_simpvz", "N of associated (recoToSim) looper tracks vs. sim PV z", nintPVz, minPVz, maxPVz));
+    histograms.h_TG_pileup_simpvz.push_back(ibook.book1D(
+        "TG_num_pileup_simpvz", "N of associated (recoToSim) pileup tracks vs. sim PV z", nintPVz, minPVz, maxPVz));
 
-  histograms.h_TG_assoc2chi2.push_back(ibook.book1D("TG_num_assoc(recoToSim)_chi2",
-                                                 "(TG) N of associated (recoToSim) tracks vs normalized #chi^{2}",
-                                                 nintChi2,
-                                                 minChi2,
-                                                 maxChi2));
-  histograms.h_TG_looperchi2.push_back(ibook.book1D("TG_num_duplicate_chi2",
-                                                 "(TG) N of associated (recoToSim) looper tracks vs normalized #chi^{2}",
-                                                 nintChi2,
-                                                 minChi2,
-                                                 maxChi2));
-  if (!doSeedPlots_)
-    histograms.h_TG_misidchi2.push_back(
-        ibook.book1D("TG_num_chargemisid_chi2",
-                     "(TG) N of associated (recoToSim) charge misIDed tracks vs normalized #chi^{2}",
-                     nintChi2,
-                     minChi2,
-                     maxChi2));
-  histograms.h_TG_pileupchi2.push_back(ibook.book1D("TG_num_pileup_chi2",
-                                                 "(TG) N of associated (recoToSim) pileup tracks vs normalized #chi^{2}",
-                                                 nintChi2,
-                                                 minChi2,
-                                                 maxChi2));
+    histograms.h_TG_recochi2.push_back(
+        ibook.book1D("TG_num_reco_chi2", "N of reco track vs normalized #chi^{2}", nintChi2, minChi2, maxChi2));
+    histograms.h_TG_assoc2chi2.push_back(ibook.book1D("TG_num_assoc(recoToSim)_chi2",
+                                                   "N of associated (recoToSim) tracks vs normalized #chi^{2}",
+                                                   nintChi2,
+                                                   minChi2,
+                                                   maxChi2));
+    histograms.h_TG_looperchi2.push_back(ibook.book1D("TG_num_duplicate_chi2",
+                                                   "N of associated (recoToSim) looper tracks vs normalized #chi^{2}",
+                                                   nintChi2,
+                                                   minChi2,
+                                                   maxChi2));
+    if (!doSeedPlots_)
+      histograms.h_TG_misidchi2.push_back(
+          ibook.book1D("TG_num_chargemisid_chi2",
+                       "N of associated (recoToSim) charge misIDed tracks vs normalized #chi^{2}",
+                       nintChi2,
+                       minChi2,
+                       maxChi2));
+    histograms.h_TG_pileupchi2.push_back(ibook.book1D("TG_num_pileup_chi2",
+                                                   "N of associated (recoToSim) pileup tracks vs normalized #chi^{2}",
+                                                   nintChi2,
+                                                   minChi2,
+                                                   maxChi2));
 
-  histograms.h_TG_assoc2chi2prob.push_back(ibook.book1D(
-      "TG_num_assoc(recoToSim)_chi2prob", "(TG) N of associated (recoToSim) tracks vs normalized #chi^{2}", 100, 0., 1.));
-  histograms.h_TG_looperchi2prob.push_back(ibook.book1D(
-      "TG_num_duplicate_chi2prob", "(TG) N of associated (recoToSim) looper tracks vs normalized #chi^{2}", 100, 0., 1.));
-  if (!doSeedPlots_)
-    histograms.h_TG_misidchi2prob.push_back(
-        ibook.book1D("TG_num_chargemisid_chi2prob",
-                     "(TG) N of associated (recoToSim) charge misIDed tracks vs normalized #chi^{2}",
-                     100,
-                     0.,
-                     1.));
-  histograms.h_TG_pileupchi2prob.push_back(ibook.book1D(
-      "TG_num_pileup_chi2prob", "(TG) N of associated (recoToSim) pileup tracks vs normalized #chi^{2}", 100, 0., 1.));
+    histograms.h_TG_recochi2prob.push_back(
+        ibook.book1D("TG_num_reco_chi2prob", "N of reco track vs normalized #chi^{2}", 100, 0., 1.));
+    histograms.h_TG_assoc2chi2prob.push_back(ibook.book1D(
+        "TG_num_assoc(recoToSim)_chi2prob", "N of associated (recoToSim) tracks vs normalized #chi^{2}", 100, 0., 1.));
+    histograms.h_TG_looperchi2prob.push_back(ibook.book1D(
+        "TG_num_duplicate_chi2prob", "N of associated (recoToSim) looper tracks vs normalized #chi^{2}", 100, 0., 1.));
+    if (!doSeedPlots_)
+      histograms.h_TG_misidchi2prob.push_back(
+          ibook.book1D("TG_num_chargemisid_chi2prob",
+                       "N of associated (recoToSim) charge misIDed tracks vs normalized #chi^{2}",
+                       100,
+                       0.,
+                       1.));
+    histograms.h_TG_pileupchi2prob.push_back(ibook.book1D(
+        "TG_num_pileup_chi2prob", "N of associated (recoToSim) pileup tracks vs normalized #chi^{2}", 100, 0., 1.));
 
-  if (!seedingLayerSetNames.empty()) {
-    const auto size = seedingLayerSetNames.size();
-    histograms.h_TG_assoc2_seedingLayerSet.push_back(
-        ibook.book1D("TG_num_assoc(recoToSim)_seedingLayerSet",
-                     "(TG) N of associated track (recoToSim) tracks vs. seedingLayerSet",
-                     size,
-                     0,
-                     size));
-    histograms.h_TG_looper_seedingLayerSet.push_back(ibook.book1D(
-        "TG_num_duplicate_seedingLayerSet", "(TG) N of reco associated (recoToSim) looper vs. seedingLayerSet", size, 0, size));
-    histograms.h_TG_pileup_seedingLayerSet.push_back(ibook.book1D(
-        "TG_num_pileup_seedingLayerSet", "(TG) N of reco associated (recoToSim) pileup vs. seedingLayerSet", size, 0, size));
+    if (!seedingLayerSetNames.empty()) {
+      const auto size = seedingLayerSetNames.size();
+      histograms.h_TG_reco_seedingLayerSet.push_back(
+          ibook.book1D("TG_num_reco_seedingLayerSet", "N of reco track vs. seedingLayerSet", size, 0, size));
+      histograms.h_TG_assoc2_seedingLayerSet.push_back(
+          ibook.book1D("TG_num_assoc(recoToSim)_seedingLayerSet",
+                       "N of associated track (recoToSim) tracks vs. seedingLayerSet",
+                       size,
+                       0,
+                       size));
+      histograms.h_TG_looper_seedingLayerSet.push_back(ibook.book1D(
+          "TG_num_duplicate_seedingLayerSet", "N of reco associated (recoToSim) looper vs. seedingLayerSet", size, 0, size));
+      histograms.h_TG_pileup_seedingLayerSet.push_back(ibook.book1D(
+          "TG_num_pileup_seedingLayerSet", "N of reco associated (recoToSim) pileup vs. seedingLayerSet", size, 0, size));
 
-    setBinLabels(histograms.h_TG_reco_seedingLayerSet.back(), seedingLayerSetNames);
-    setBinLabels(histograms.h_TG_assoc2_seedingLayerSet.back(), seedingLayerSetNames);
-    setBinLabels(histograms.h_TG_looper_seedingLayerSet.back(), seedingLayerSetNames);
-    setBinLabels(histograms.h_TG_pileup_seedingLayerSet.back(), seedingLayerSetNames);
-  }
+      setBinLabels(histograms.h_TG_reco_seedingLayerSet.back(), seedingLayerSetNames);
+      setBinLabels(histograms.h_TG_assoc2_seedingLayerSet.back(), seedingLayerSetNames);
+      setBinLabels(histograms.h_TG_looper_seedingLayerSet.back(), seedingLayerSetNames);
+      setBinLabels(histograms.h_TG_pileup_seedingLayerSet.back(), seedingLayerSetNames);
+    }
 
-  histograms.h_TG_assocFraction.push_back(ibook.book1D("TG_assocFraction", "(TG) fraction of shared hits", 200, 0, 2));
-  histograms.h_TG_assocSharedHit.push_back(ibook.book1D("TG_assocSharedHit", "(TG) number of shared hits", 41, -0.5, 40.5));
+    /////////////////////////////////
 
-  bookResolutionPlots2D(
-      histograms.TG_nrec_vs_nsim,
-      false,
-      "TG_nrec_vs_nsim",
-      "(TG) Number of selected reco tracks vs. number of selected sim tracks;TrackingParticles;Reco tracks",
-      nintTracks,
-      minTracks,
-      maxTracks,
-      nintTracks,
-      minTracks,
-      maxTracks);
+    auto bookResolutionPlots1D = [&](std::vector<dqm::reco::MonitorElement*>& vec, auto&&... params) {
+      vec.push_back(doResolutionPlots ? ibook.book1D(std::forward<decltype(params)>(params)...) : nullptr);
+    };
+    auto bookResolutionPlots2D = [&](std::vector<dqm::reco::MonitorElement*>& vec, bool logx, auto&&... params) {
+      vec.push_back(doResolutionPlots ? make2DIfLogX(ibook, logx, std::forward<decltype(params)>(params)...) : nullptr);
+    };
+    auto bookResolutionPlotsProfile2D = [&](std::vector<dqm::reco::MonitorElement*>& vec, auto&&... params) {
+      vec.push_back(doResolutionPlots ? ibook.bookProfile2D(std::forward<decltype(params)>(params)...) : nullptr);
+    };
 
-  histograms.TG_assoc_chi2_vs_eta.push_back(
-      ibook.bookProfile("TG_assoc_chi2mean", "(TG) mean #chi^{2} vs #eta", nintEta, minEta, maxEta, 200, 0., 20., " "));
-  histograms.TG_assoc_chi2prob_vs_eta.push_back(ibook.bookProfile(
-      "TG_assoc_chi2prob_vs_eta", "(TG) mean #chi^{2} probability vs #eta", nintEta, minEta, maxEta, 100, 0., 1., " "));
-  histograms.TG_assoc_chi2_vs_pt.push_back(makeProfileIfLogX(
-      ibook, useLogPt, "TG_assoc_chi2mean_vs_pt", "(TG) mean #chi^{2} vs p_{T}", nintPt, minPt, maxPt, 0., 20.));
-  histograms.TG_assoc_chi2prob_vs_pt.push_back(makeProfileIfLogX(
-      ibook, useLogPt, "TG_assoc_chi2prob_vs_pt", "(TG) mean #chi^{2} probability vs p_{T}", nintPt, minPt, maxPt, 0., 1.));
-  histograms.TG_assoc_chi2_vs_drj.push_back(makeProfileIfLogX(ibook,
-                                                           true,
-                                                           "TG_assoc_chi2mean_vs_drj",
-                                                           "(TG) mean #chi^{2} vs dR(track,jet)",
-                                                           nintdrj,
-                                                           log10(mindrj),
-                                                           log10(maxdrj),
-                                                           0.,
-                                                           20));
-  histograms.TG_assoc_chi2prob_vs_drj.push_back(makeProfileIfLogX(ibook,
-                                                               true,
-                                                               "TG_assoc_chi2prob_vs_drj",
-                                                               "(TG) mean #chi^{2} probability vs dR(track,jet)",
-                                                               nintdrj,
-                                                               log10(mindrj),
-                                                               log10(maxdrj),
-                                                               0.,
-                                                               1.));
+    bookResolutionPlots1D(histograms.h_TG_eta, "TG_eta", "pseudorapidity residue", 1000, -0.1, 0.1);
+    bookResolutionPlots1D(histograms.h_TG_pt, "TG_pullPt", "pull of p_{t}", 100, -10, 10);
+    bookResolutionPlots1D(histograms.h_TG_pullTheta, "TG_pullTheta", "pull of #theta parameter", 250, -25, 25);
+    bookResolutionPlots1D(histograms.h_TG_pullPhi, "TG_pullPhi", "pull of #phi parameter", 250, -25, 25);
+    bookResolutionPlots1D(histograms.h_TG_pullDxy, "TG_pullDxy", "pull of dxy parameter", 250, -25, 25);
+    bookResolutionPlots1D(histograms.h_TG_pullDz, "TG_pullDz", "pull of dz parameter", 250, -25, 25);
+    bookResolutionPlots1D(histograms.h_TG_pullQoverp, "TG_pullQoverp", "pull of qoverp parameter", 250, -25, 25);
 
-  bookResolutionPlots2D(histograms.TG_nrecHit_vs_nsimHit_rec2sim,
-                        false,
-                        "TG_nrecHit_vs_nsimHit_rec2sim",
-                        "(TG) nrecHit vs nsimHit (Rec2simAssoc)",
-                        nintHit,
-                        minHit,
-                        maxHit,
-                        nintHit,
-                        minHit,
-                        maxHit);
+    /* TO BE FIXED -----------
+    if (associators[ww]=="TrackAssociatorByChi2"){
+      histograms.h_TG_assochi2.push_back( ibook.book1D("assocChi2","track association #chi^{2}",1000000,0,100000) );
+      histograms.h_TG_assochi2_prob.push_back(ibook.book1D("assocChi2_prob","probability of association #chi^{2}",100,0,1));
+    } else if (associators[ww]=="quickTrackAssociatorByHits"){
+      histograms.h_TG_assocFraction.push_back( ibook.book1D("assocFraction","fraction of shared hits",200,0,2) );
+      histograms.h_TG_assocSharedHit.push_back(ibook.book1D("assocSharedHit","number of shared hits",20,0,20));
+    }
+    */
+    histograms.h_TG_assocFraction.push_back(ibook.book1D("TG_assocFraction", "fraction of shared hits", 200, 0, 2));
+    histograms.h_TG_assocSharedHit.push_back(ibook.book1D("TG_assocSharedHit", "number of shared hits", 41, -0.5, 40.5));
+    // ----------------------
+
+    // use the standard error of the mean as the errors in the profile
+    histograms.TG_chi2_vs_nhits.push_back(
+        ibook.bookProfile("TG_chi2mean_vs_nhits", "mean #chi^{2} vs nhits", nintHit, minHit, maxHit, 100, 0, 10, " "));
+
+    bookResolutionPlots2D(
+        histograms.TG_etares_vs_eta, false, "TG_etares_vs_eta", "etaresidue vs eta", nintEta, minEta, maxEta, 200, -0.1, 0.1);
+    bookResolutionPlots2D(
+        histograms.TG_nrec_vs_nsim,
+        false,
+        "TG_nrec_vs_nsim",
+        "Number of selected reco tracks vs. number of selected sim tracks;TrackingParticles;Reco tracks",
+        nintTracks,
+        minTracks,
+        maxTracks,
+        nintTracks,
+        minTracks,
+        maxTracks);
+
+    histograms.TG_chi2_vs_eta.push_back(
+        ibook.bookProfile("TG_chi2mean", "mean #chi^{2} vs #eta", nintEta, minEta, maxEta, 200, 0, 20, " "));
+    histograms.TG_chi2_vs_phi.push_back(
+        ibook.bookProfile("TG_chi2mean_vs_phi", "mean #chi^{2} vs #phi", nintPhi, minPhi, maxPhi, 200, 0, 20, " "));
+    histograms.TG_chi2_vs_pt.push_back(
+        makeProfileIfLogX(ibook, useLogPt, "TG_chi2mean_vs_pt", "mean #chi^{2} vs p_{T}", nintPt, minPt, maxPt, 0, 20));
+    histograms.TG_chi2_vs_drj.push_back(makeProfileIfLogX(
+        ibook, true, "TG_chi2mean_vs_drj", "mean #chi^{2} vs dR(track,jet)", nintdrj, log10(mindrj), log10(maxdrj), 0, 20));
+
+    histograms.TG_assoc_chi2_vs_eta.push_back(
+        ibook.bookProfile("TG_assoc_chi2mean", "mean #chi^{2} vs #eta", nintEta, minEta, maxEta, 200, 0., 20., " "));
+    histograms.TG_assoc_chi2prob_vs_eta.push_back(ibook.bookProfile(
+        "TG_assoc_chi2prob_vs_eta", "mean #chi^{2} probability vs #eta", nintEta, minEta, maxEta, 100, 0., 1., " "));
+    histograms.TG_assoc_chi2_vs_pt.push_back(makeProfileIfLogX(
+        ibook, useLogPt, "TG_assoc_chi2mean_vs_pt", "mean #chi^{2} vs p_{T}", nintPt, minPt, maxPt, 0., 20.));
+    histograms.TG_assoc_chi2prob_vs_pt.push_back(makeProfileIfLogX(
+        ibook, useLogPt, "TG_assoc_chi2prob_vs_pt", "mean #chi^{2} probability vs p_{T}", nintPt, minPt, maxPt, 0., 1.));
+    histograms.TG_assoc_chi2_vs_drj.push_back(makeProfileIfLogX(ibook,
+                                                             true,
+                                                             "TG_assoc_chi2mean_vs_drj",
+                                                             "mean #chi^{2} vs dR(track,jet)",
+                                                             nintdrj,
+                                                             log10(mindrj),
+                                                             log10(maxdrj),
+                                                             0.,
+                                                             20));
+    histograms.TG_assoc_chi2prob_vs_drj.push_back(makeProfileIfLogX(ibook,
+                                                                 true,
+                                                                 "TG_assoc_chi2prob_vs_drj",
+                                                                 "mean #chi^{2} probability vs dR(track,jet)",
+                                                                 nintdrj,
+                                                                 log10(mindrj),
+                                                                 log10(maxdrj),
+                                                                 0.,
+                                                                 1.));
+
+    histograms.TG_nhits_vs_eta.push_back(
+        ibook.bookProfile("TG_hits_eta", "mean hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+    histograms.TG_nPXBhits_vs_eta.push_back(ibook.bookProfile(
+        "TG_PXBhits_vs_eta", "mean # PXB its vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+    histograms.TG_nPXFhits_vs_eta.push_back(ibook.bookProfile(
+        "TG_PXFhits_vs_eta", "mean # PXF hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+    histograms.TG_nPXLhits_vs_eta.push_back(ibook.bookProfile(
+        "TG_PXLhits_vs_eta", "mean # PXL hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+    histograms.TG_nTIBhits_vs_eta.push_back(ibook.bookProfile(
+        "TG_TIBhits_vs_eta", "mean # TIB hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+    histograms.TG_nTIDhits_vs_eta.push_back(ibook.bookProfile(
+        "TG_TIDhits_vs_eta", "mean # TID hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+    histograms.TG_nTOBhits_vs_eta.push_back(ibook.bookProfile(
+        "TG_TOBhits_vs_eta", "mean # TOB hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+    histograms.TG_nTEChits_vs_eta.push_back(ibook.bookProfile(
+        "TG_TEChits_vs_eta", "mean # TEC hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+    histograms.TG_nSTRIPhits_vs_eta.push_back(ibook.bookProfile(
+        "TG_STRIPhits_vs_eta", "mean # STRIP hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+
+    histograms.TG_nLayersWithMeas_vs_eta.push_back(ibook.bookProfile("TG_LayersWithMeas_eta",
+                                                                  "mean # Layers with measurement vs eta",
+                                                                  nintEta,
+                                                                  minEta,
+                                                                  maxEta,
+                                                                  nintLayers,
+                                                                  minLayers,
+                                                                  maxLayers,
+                                                                  " "));
+    histograms.TG_nPXLlayersWithMeas_vs_eta.push_back(ibook.bookProfile("TG_PXLlayersWithMeas_vs_eta",
+                                                                     "mean # PXL Layers with measurement vs eta",
+                                                                     nintEta,
+                                                                     minEta,
+                                                                     maxEta,
+                                                                     nintLayers,
+                                                                     minLayers,
+                                                                     maxLayers,
+                                                                     " "));
+    histograms.TG_nSTRIPlayersWithMeas_vs_eta.push_back(ibook.bookProfile("TG_STRIPlayersWithMeas_vs_eta",
+                                                                       "mean # STRIP Layers with measurement vs eta",
+                                                                       nintEta,
+                                                                       minEta,
+                                                                       maxEta,
+                                                                       nintLayers,
+                                                                       minLayers,
+                                                                       maxLayers,
+                                                                       " "));
+    histograms.TG_nSTRIPlayersWith1dMeas_vs_eta.push_back(ibook.bookProfile("TG_STRIPlayersWith1dMeas_vs_eta",
+                                                                         "mean # STRIP Layers with 1D measurement vs eta",
+                                                                         nintEta,
+                                                                         minEta,
+                                                                         maxEta,
+                                                                         nintLayers,
+                                                                         minLayers,
+                                                                         maxLayers,
+                                                                         " "));
+    histograms.TG_nSTRIPlayersWith2dMeas_vs_eta.push_back(ibook.bookProfile("TG_STRIPlayersWith2dMeas_vs_eta",
+                                                                         "mean # STRIP Layers with 2D measurement vs eta",
+                                                                         nintEta,
+                                                                         minEta,
+                                                                         maxEta,
+                                                                         nintLayers,
+                                                                         minLayers,
+                                                                         maxLayers,
+                                                                         " "));
+
+    if (doMTDPlots_) {
+      histograms.TG_nMTDhits_vs_eta.push_back(ibook.bookProfile(
+          "TG_MTDhits_vs_eta", "mean # MTD hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+
+      histograms.TG_nBTLhits_vs_eta.push_back(ibook.bookProfile(
+          "TG_BTLhits_vs_eta", "mean # BTL hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+
+      histograms.TG_nETLhits_vs_eta.push_back(ibook.bookProfile(
+          "TG_ETLhits_vs_eta", "mean # ETL hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+    }
+
+    histograms.TG_nhits_vs_phi.push_back(
+        ibook.bookProfile("TG_hits_phi", "mean # hits vs #phi", nintPhi, minPhi, maxPhi, nintHit, minHit, maxHit, " "));
+
+    histograms.TG_nlosthits_vs_eta.push_back(ibook.bookProfile(
+        "TG_losthits_vs_eta", "mean # lost hits vs eta", nintEta, minEta, maxEta, nintHit, minHit, maxHit, " "));
+
+    //resolution of track parameters
+    //                       dPt/Pt    cotTheta        Phi            TIP            LIP
+    // log10(pt)<0.5        100,0.1    240,0.08     100,0.015      100,0.1000    150,0.3000
+    // 0.5<log10(pt)<1.5    100,0.1    120,0.01     100,0.003      100,0.0100    150,0.0500
+    // >1.5                 100,0.3    100,0.005    100,0.0008     100,0.0060    120,0.0300
+
+    bookResolutionPlots2D(histograms.TG_ptres_vs_eta,
+                          false,
+                          "TG_ptres_vs_eta",
+                          "p_{t} res vs #eta",
+                          nintEta,
+                          minEta,
+                          maxEta,
+                          ptRes_nbin,
+                          ptRes_rangeMin,
+                          ptRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_ptres_vs_phi,
+                          false,
+                          "TG_ptres_vs_phi",
+                          "p_{t} res vs #phi",
+                          nintPhi,
+                          minPhi,
+                          maxPhi,
+                          ptRes_nbin,
+                          ptRes_rangeMin,
+                          ptRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_ptres_vs_pt,
+                          useLogPt,
+                          "TG_ptres_vs_pt",
+                          "p_{t} res vs p_{t}",
+                          nintPt,
+                          minPt,
+                          maxPt,
+                          ptRes_nbin,
+                          ptRes_rangeMin,
+                          ptRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_cotThetares_vs_eta,
+                          false,
+                          "TG_cotThetares_vs_eta",
+                          "cot(#theta) res vs #eta",
+                          nintEta,
+                          minEta,
+                          maxEta,
+                          cotThetaRes_nbin,
+                          cotThetaRes_rangeMin,
+                          cotThetaRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_cotThetares_vs_pt,
+                          useLogPt,
+                          "TG_cotThetares_vs_pt",
+                          "cot(#theta) res vs p_{t}",
+                          nintPt,
+                          minPt,
+                          maxPt,
+                          cotThetaRes_nbin,
+                          cotThetaRes_rangeMin,
+                          cotThetaRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_phires_vs_eta,
+                          false,
+                          "TG_phires_vs_eta",
+                          "#phi res vs #eta",
+                          nintEta,
+                          minEta,
+                          maxEta,
+                          phiRes_nbin,
+                          phiRes_rangeMin,
+                          phiRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_phires_vs_pt,
+                          useLogPt,
+                          "TG_phires_vs_pt",
+                          "#phi res vs p_{t}",
+                          nintPt,
+                          minPt,
+                          maxPt,
+                          phiRes_nbin,
+                          phiRes_rangeMin,
+                          phiRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_phires_vs_phi,
+                          false,
+                          "TG_phires_vs_phi",
+                          "#phi res vs #phi",
+                          nintPhi,
+                          minPhi,
+                          maxPhi,
+                          phiRes_nbin,
+                          phiRes_rangeMin,
+                          phiRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_dxyres_vs_eta,
+                          false,
+                          "TG_dxyres_vs_eta",
+                          "d_{xy} res vs #eta",
+                          nintEta,
+                          minEta,
+                          maxEta,
+                          dxyRes_nbin,
+                          dxyRes_rangeMin,
+                          dxyRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_dxyres_vs_pt,
+                          useLogPt,
+                          "TG_dxyres_vs_pt",
+                          "d_{xy} res vs #eta",
+                          nintPt,
+                          minPt,
+                          maxPt,
+                          dxyRes_nbin,
+                          dxyRes_rangeMin,
+                          dxyRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_dxyres_vs_phi,
+                          false,
+                          "TG_dxyres_vs_phi",
+                          "d_{xy} res vs #eta",
+                          nintPhi,
+                          minPhi,
+                          maxPhi,
+                          dxyRes_nbin,
+                          dxyRes_rangeMin,
+                          dxyRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_dzres_vs_eta,
+                          false,
+                          "TG_dzres_vs_eta",
+                          "d_{z} res vs #eta",
+                          nintEta,
+                          minEta,
+                          maxEta,
+                          dzRes_nbin,
+                          dzRes_rangeMin,
+                          dzRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_dzres_vs_pt,
+                          useLogPt,
+                          "TG_dzres_vs_pt",
+                          "d_{z} res vs p_{t}",
+                          nintPt,
+                          minPt,
+                          maxPt,
+                          dzRes_nbin,
+                          dzRes_rangeMin,
+                          dzRes_rangeMax);
+
+    bookResolutionPlots2D(histograms.TG_dzres_vs_phi,
+                          false,
+                          "TG_dzres_vs_phi",
+                          "d_{z} res vs #phi",
+                          nintPhi,
+                          minPhi,
+                          maxPhi,
+                          dzRes_nbin,
+                          dzRes_rangeMin,
+                          dzRes_rangeMax);
+
+    bookResolutionPlotsProfile2D(histograms.TG_ptmean_vs_eta_phi,
+                                 "TG_ptmean_vs_eta_phi",
+                                 "mean p_{t} vs #eta and #phi",
+                                 nintPhi,
+                                 minPhi,
+                                 maxPhi,
+                                 nintEta,
+                                 minEta,
+                                 maxEta,
+                                 1000,
+                                 0,
+                                 1000);
+    bookResolutionPlotsProfile2D(histograms.TG_phimean_vs_eta_phi,
+                                 "TG_phimean_vs_eta_phi",
+                                 "mean #phi vs #eta and #phi",
+                                 nintPhi,
+                                 minPhi,
+                                 maxPhi,
+                                 nintEta,
+                                 minEta,
+                                 maxEta,
+                                 nintPhi,
+                                 minPhi,
+                                 maxPhi);
+
+    //pulls of track params vs eta: to be used with fitslicesytool
+    bookResolutionPlots2D(
+        histograms.TG_dxypull_vs_eta, false, "TG_dxypull_vs_eta", "dxypull_vs_eta", nintEta, minEta, maxEta, 100, -10, 10);
+    bookResolutionPlots2D(
+        histograms.TG_ptpull_vs_eta, false, "TG_ptpull_vs_eta", "ptpull_vs_eta", nintEta, minEta, maxEta, 100, -10, 10);
+    bookResolutionPlots2D(
+        histograms.TG_dzpull_vs_eta, false, "TG_dzpull_vs_eta", "dzpull_vs_eta", nintEta, minEta, maxEta, 100, -10, 10);
+    bookResolutionPlots2D(
+        histograms.TG_phipull_vs_eta, false, "TG_phipull_vs_eta", "phipull_vs_eta", nintEta, minEta, maxEta, 100, -10, 10);
+    bookResolutionPlots2D(
+        histograms.TG_thetapull_vs_eta, false, "TG_thetapull_vs_eta", "thetapull_vs_eta", nintEta, minEta, maxEta, 100, -10, 10);
+    if (doDetailedPullPlots) {
+      bookResolutionPlots2D(
+          histograms.TG_ptpull_vs_nhits, false, "TG_ptpull_vs_nhits", "ptpull_vs_nhits", nintHit, minHit, maxHit, 100, -10, 10);
+      bookResolutionPlots2D(histograms.TG_dxypull_vs_nhits,
+                            false,
+                            "TG_dxypull_vs_nhits",
+                            "dxypull_vs_nhits",
+                            nintHit,
+                            minHit,
+                            maxHit,
+                            100,
+                            -10,
+                            10);
+      bookResolutionPlots2D(
+          histograms.TG_dzpull_vs_nhits, false, "TG_dzpull_vs_nhits", "dzpull_vs_nhits", nintHit, minHit, maxHit, 100, -10, 10);
+      // logx axes: the limits are log10 of the filled error; dxy/pt err in [1e-4,1], dz err in [1e-4,10] cm
+      bookResolutionPlots2D(
+          histograms.TG_dxypull_vs_dxyerr, true, "TG_dxypull_vs_dxyerr", "dxypull_vs_dxyerr", 60, -4., 0., 100, -10, 10);
+      bookResolutionPlots2D(
+          histograms.TG_dzpull_vs_dzerr, true, "TG_dzpull_vs_dzerr", "dzpull_vs_dzerr", 60, -4., 1., 100, -10, 10);
+      bookResolutionPlots2D(
+          histograms.TG_ptpull_vs_pterr, true, "TG_ptpull_vs_pterr", "ptpull_vs_pterr", 60, -4., 0., 100, -10, 10);
+      bookResolutionPlots2D(
+          histograms.TG_dxypull_vs_dxysim, false, "TG_dxypull_vs_dxysim", "dxypull_vs_dxysim", 100, -5.0, 5.0, 100, -10, 10);
+      bookResolutionPlots2D(
+          histograms.TG_dzpull_vs_dzsim, false, "TG_dzpull_vs_dzsim", "dzpull_vs_dzsim", 100, -15.0, 15.0, 100, -10, 10);
+    }
+    bookResolutionPlots2D(
+        histograms.TG_dxypull_vs_pt, useLogPt, "TG_dxypull_vs_pt", "dxypull_vs_pt", nintPt, minPt, maxPt, 100, -10, 10);
+    bookResolutionPlots2D(
+        histograms.TG_ptpull_vs_pt, useLogPt, "TG_ptpull_vs_pt", "ptpull_vs_pt", nintPt, minPt, maxPt, 100, -10, 10);
+    bookResolutionPlots2D(
+        histograms.TG_dzpull_vs_pt, useLogPt, "TG_dzpull_vs_pt", "dzpull_vs_pt", nintPt, minPt, maxPt, 100, -10, 10);
+    bookResolutionPlots2D(
+        histograms.TG_phipull_vs_pt, useLogPt, "TG_phipull_vs_pt", "phipull_vs_pt", nintPt, minPt, maxPt, 100, -10, 10);
+    bookResolutionPlots2D(
+        histograms.TG_thetapull_vs_pt, useLogPt, "TG_thetapull_vs_pt", "thetapull_vs_pt", nintPt, minPt, maxPt, 100, -10, 10);
+
+    //      histograms.h_TG_ptshiftetamean.push_back( ibook.book1D("h_ptshifteta_Mean","<#deltapT/pT>[%] vs #eta",nintEta,minEta,maxEta) );
+
+    //pulls of track params vs phi
+    bookResolutionPlots2D(
+        histograms.TG_ptpull_vs_phi, false, "TG_ptpull_vs_phi", "p_{t} pull vs #phi", nintPhi, minPhi, maxPhi, 100, -10, 10);
+    bookResolutionPlots2D(
+        histograms.TG_phipull_vs_phi, false, "TG_phipull_vs_phi", "#phi pull vs #phi", nintPhi, minPhi, maxPhi, 100, -10, 10);
+    bookResolutionPlots2D(histograms.TG_thetapull_vs_phi,
+                          false,
+                          "TG_thetapull_vs_phi",
+                          "#theta pull vs #phi",
+                          nintPhi,
+                          minPhi,
+                          maxPhi,
+                          100,
+                          -10,
+                          10);
+
+    bookResolutionPlots2D(histograms.TG_nrecHit_vs_nsimHit_rec2sim,
+                          false,
+                          "TG_nrecHit_vs_nsimHit_rec2sim",
+                          "nrecHit vs nsimHit (Rec2simAssoc)",
+                          nintHit,
+                          minHit,
+                          maxHit,
+                          nintHit,
+                          minHit,
+                          maxHit);
   }
 }
-
-void MTVHistoProducerAlgoForTracker::bookTruthGraphHistos(DQMStore::IBooker& ibook, Histograms& histograms) {
-
-    histograms.h_TGSimulatedEta = ibook.book1D("TGsimulated_eta", ";truth #eta;selected particles", nintEta, minEta, maxEta);
-    histograms.h_TGFoundEta = ibook.book1D("TGfound_eta", ";truth #eta;particles with a track", nintEta, minEta, maxEta);
-    histograms.h_TGDuplicatedEta = ibook.book1D("TGduplicated_eta", ";truth #eta;particles with two or more tracks", nintEta, minEta, maxEta);
-    histograms.h_TGReconstructedEta = ibook.book1D("TGreconstructed_eta", ";track #eta;tracks", nintEta, minEta, maxEta);
-    histograms.h_TGMatchedEta = ibook.book1D("TGmatched_eta", ";track #eta;tracks from one particle", nintEta, minEta, maxEta);
-
-    histograms.h_TGSimulatedPt = make1DIfLogX(ibook, useLogPt, "TGsimulated_pt", ";truth p_{T} [GeV];selected particles", nintPt, minPt, maxPt);
-    histograms.h_TGFoundPt = make1DIfLogX(ibook, useLogPt, "TGfound_pt", ";truth p_{T} [GeV];particles with a track", nintPt, minPt, maxPt);
-    histograms.h_TGDuplicatedPt = make1DIfLogX(ibook, useLogPt, "TGduplicated_pt", ";truth p_{T} [GeV];particles with two or more tracks", nintPt, minPt, maxPt);
-    histograms.h_TGReconstructedPt = make1DIfLogX(ibook, useLogPt, "TGreconstructed_pt", ";track p_{T} [GeV];tracks", nintPt, minPt, maxPt);
-    histograms.h_TGMatchedPt = make1DIfLogX(ibook, useLogPt, "TGmatched_pt", ";track p_{T} [GeV];tracks from one particle", nintPt, minPt, maxPt);
-
-    histograms.h_TGSimulatedPhi = ibook.book1D("TGsimulated_phi", ";truth #phi;selected particles", nintPhi, minPhi, maxPhi);
-    histograms.h_TGFoundPhi = ibook.book1D("TGfound_phi", ";truth #phi;particles with a track", nintPhi, minPhi, maxPhi);
-    histograms.h_TGDuplicatedPhi = ibook.book1D("TGduplicated_phi", ";truth #phi;particles with two or more tracks", nintPhi, minPhi, maxPhi);
-    histograms.h_TGReconstructedPhi = ibook.book1D("TGreconstructed_phi", ";track #phi;tracks", nintPhi, minPhi, maxPhi);
-    histograms.h_TGMatchedPhi = ibook.book1D("TGmatched_phi", ";track #phi;tracks from one particle", nintPhi, minPhi, maxPhi);
-  }
 
 void MTVHistoProducerAlgoForTracker::bookRecoPVAssociationHistos(DQMStore::IBooker& ibook, Histograms& histograms) {
   histograms.h_recodxypv.push_back(
@@ -2151,6 +2571,8 @@ void MTVHistoProducerAlgoForTracker::bookRecoPVAssociationHistos(DQMStore::IBook
   }
 
   if (doTruthGraphPlots_) {
+    histograms.h_TG_recodxypv.push_back(
+      ibook.book1D("TG_num_reco_dxypv", "(TG) N of reco track vs dxy(PV)", nintDxy, minDxy, maxDxy));
     histograms.h_TG_assoc2dxypv.push_back(ibook.book1D(
         "TG_num_assoc(recoToSim)_dxypv", "(TG) N of associated (recoToSim) tracks vs dxy(PV)", nintDxy, minDxy, maxDxy));
     histograms.h_TG_looperdxypv.push_back(ibook.book1D(
@@ -2164,6 +2586,7 @@ void MTVHistoProducerAlgoForTracker::bookRecoPVAssociationHistos(DQMStore::IBook
     histograms.h_TG_pileupdxypv.push_back(ibook.book1D(
         "TG_num_pileup_dxypv", "(TG) N of associated (recoToSim) pileup tracks vs dxy(PV)", nintDxy, minDxy, maxDxy));
 
+    histograms.h_TG_recodzpv.push_back(ibook.book1D("TG_num_reco_dzpv", "(TG) N of reco track vs dz(PV)", nintDz, minDz, maxDz));
     histograms.h_TG_assoc2dzpv.push_back(
         ibook.book1D("TG_num_assoc(recoToSim)_dzpv", "(TG) N of associated (recoToSim) tracks vs dz(PV)", nintDz, minDz, maxDz));
     histograms.h_TG_looperdzpv.push_back(
@@ -2177,6 +2600,8 @@ void MTVHistoProducerAlgoForTracker::bookRecoPVAssociationHistos(DQMStore::IBook
     histograms.h_TG_pileupdzpv.push_back(
         ibook.book1D("TG_num_pileup_dzpv", "(TG) N of associated (recoToSim) pileup tracks vs dz(PV)", nintDz, minDz, maxDz));
 
+    histograms.h_TG_recodxypvzoomed.push_back(ibook.book1D(
+        "TG_num_reco_dxypv_zoomed", "(TG) N of reco track vs dxy(PV)", nintDxy, minDxy / dxyDzZoom, maxDxy / dxyDzZoom));
     histograms.h_TG_assoc2dxypvzoomed.push_back(ibook.book1D("TG_num_assoc(recoToSim)_dxypv_zoomed",
                                                           "(TG) N of associated (recoToSim) tracks vs dxy(PV)",
                                                           nintDxy,
@@ -2199,6 +2624,8 @@ void MTVHistoProducerAlgoForTracker::bookRecoPVAssociationHistos(DQMStore::IBook
                                                           minDxy / dxyDzZoom,
                                                           maxDxy / dxyDzZoom));
 
+    histograms.h_TG_recodzpvzoomed.push_back(
+        ibook.book1D("TG_num_reco_dzpv_zoomed", "(TG) N of reco track vs dz(PV)", nintDz, minDz / dxyDzZoom, maxDz / dxyDzZoom));
     histograms.h_TG_assoc2dzpvzoomed.push_back(ibook.book1D("TG_num_assoc(recoToSim)_dzpv_zoomed",
                                                          "(TG) N of associated (recoToSim) tracks vs dz(PV)",
                                                          nintDz,
@@ -2222,6 +2649,9 @@ void MTVHistoProducerAlgoForTracker::bookRecoPVAssociationHistos(DQMStore::IBook
                                                          maxDz / dxyDzZoom));
 
     if (doDzPVcutPlots_) {
+      histograms.h_TG_reco_dzpvcut.push_back(
+          ibook.book1D("TG_num_reco_dzpvcut", "(TG) N of reco track vs dz(PV)", nintDzpvCum, 0, maxDzpvCum));
+
       histograms.h_TG_assoc2_dzpvcut.push_back(ibook.book1D(
           "TG_num_assoc(recoToSim)_dzpvcut", "(TG) N of associated (recoToSim) tracks vs dz(PV)", nintDzpvCum, 0, maxDzpvCum));
 
@@ -2233,6 +2663,24 @@ void MTVHistoProducerAlgoForTracker::bookRecoPVAssociationHistos(DQMStore::IBook
 
 void MTVHistoProducerAlgoForTracker::bookRecodEdxHistos(DQMStore::IBooker& ibook, Histograms& histograms) {
   // dE/dx stuff
+  histograms.h_dedx_estim.emplace_back();
+  histograms.h_dedx_estim.back().push_back(
+      ibook.book1D("h_dedx_estim1", "dE/dx estimator 1", nintDeDx, minDeDx, maxDeDx));
+  histograms.h_dedx_estim.back().push_back(
+      ibook.book1D("h_dedx_estim2", "dE/dx estimator 2", nintDeDx, minDeDx, maxDeDx));
+
+  histograms.h_dedx_nom.emplace_back();
+  histograms.h_dedx_nom.back().push_back(
+      ibook.book1D("h_dedx_nom1", "dE/dx number of measurements", nintHit, minHit, maxHit));
+  histograms.h_dedx_nom.back().push_back(
+      ibook.book1D("h_dedx_nom2", "dE/dx number of measurements", nintHit, minHit, maxHit));
+
+  histograms.h_dedx_sat.emplace_back();
+  histograms.h_dedx_sat.back().push_back(
+      ibook.book1D("h_dedx_sat1", "dE/dx number of measurements with saturation", nintHit, minHit, maxHit));
+  histograms.h_dedx_sat.back().push_back(
+      ibook.book1D("h_dedx_sat2", "dE/dx number of measurements with saturation", nintHit, minHit, maxHit));
+
   histograms.h_dedx_estim.emplace_back();
   histograms.h_dedx_estim.back().push_back(
       ibook.book1D("h_dedx_estim1", "dE/dx estimator 1", nintDeDx, minDeDx, maxDeDx));
@@ -2448,108 +2896,179 @@ void MTVHistoProducerAlgoForTracker::bookMVAHistos(DQMStore::IBooker& ibook, His
                           maxMVA));
   }
 
-  histograms.h_TG_reco_mva.emplace_back();
-  histograms.h_TG_assoc2_mva.emplace_back();
+  if(doTruthGraphPlots_){
 
-  histograms.h_TG_reco_mvacut.emplace_back();
-  histograms.h_TG_assoc_mvacut.emplace_back();
-  histograms.h_TG_assoc2_mvacut.emplace_back();
-  histograms.h_TG_simul2_mvacut.emplace_back();
-
-  histograms.h_TG_reco_mva_hp.emplace_back();
-  histograms.h_TG_assoc2_mva_hp.emplace_back();
-
-  histograms.h_TG_reco_mvacut_hp.emplace_back();
-  histograms.h_TG_assoc_mvacut_hp.emplace_back();
-  histograms.h_TG_assoc2_mvacut_hp.emplace_back();
-  histograms.h_TG_simul2_mvacut_hp.emplace_back();
-
-  histograms.h_TG_assoc2_mva_vs_pt.emplace_back();
-  histograms.h_TG_fake_mva_vs_pt.emplace_back();
-  histograms.h_TG_assoc2_mva_vs_pt_hp.emplace_back();
-  histograms.h_TG_fake_mva_vs_pt_hp.emplace_back();
-  histograms.h_TG_assoc2_mva_vs_eta.emplace_back();
-  histograms.h_TG_fake_mva_vs_eta.emplace_back();
-  histograms.h_TG_assoc2_mva_vs_eta_hp.emplace_back();
-  histograms.h_TG_fake_mva_vs_eta_hp.emplace_back();
-
-  for (size_t i = 1; i <= nMVAs; ++i) {
-    auto istr = std::to_string(i);
-    std::string pfix;
-
-    if (i == 1) {
-      histograms.h_TG_assoc2_mva_hp.back().emplace_back();
-
-      histograms.h_TG_assoc_mvacut_hp.back().emplace_back();
-      histograms.h_TG_assoc2_mvacut_hp.back().emplace_back();
-      histograms.h_TG_simul2_mvacut_hp.back().emplace_back();
-
-      histograms.h_TG_assoc2_mva_vs_pt_hp.back().emplace_back();
-      histograms.h_TG_fake_mva_vs_pt_hp.back().emplace_back();
-      histograms.h_TG_assoc2_mva_vs_eta_hp.back().emplace_back();
-      histograms.h_TG_fake_mva_vs_eta_hp.back().emplace_back();
-    } else {
-      pfix = " (not loose-selected)";
-      std::string pfix2 = " (not HP-selected)";
-
-      histograms.h_TG_assoc2_mva_hp.back().push_back(
-          ibook.book1D("TG_num_assoc(recoToSim)_mva" + istr + "_hp",
-                       "(TG) N of associated tracks (recoToSim) vs MVA" + istr + pfix2,
+    histograms.h_TG_reco_mva.emplace_back();
+    histograms.h_TG_assoc2_mva.emplace_back();
+    
+    histograms.h_TG_reco_mvacut.emplace_back();
+    histograms.h_TG_assoc_mvacut.emplace_back();
+    histograms.h_TG_assoc2_mvacut.emplace_back();
+    histograms.h_TG_simul2_mvacut.emplace_back();
+    
+    histograms.h_TG_reco_mva_hp.emplace_back();
+    histograms.h_TG_assoc2_mva_hp.emplace_back();
+    
+    histograms.h_TG_reco_mvacut_hp.emplace_back();
+    histograms.h_TG_assoc_mvacut_hp.emplace_back();
+    histograms.h_TG_assoc2_mvacut_hp.emplace_back();
+    histograms.h_TG_simul2_mvacut_hp.emplace_back();
+    
+    histograms.h_TG_assoc2_mva_vs_pt.emplace_back();
+    histograms.h_TG_fake_mva_vs_pt.emplace_back();
+    histograms.h_TG_assoc2_mva_vs_pt_hp.emplace_back();
+    histograms.h_TG_fake_mva_vs_pt_hp.emplace_back();
+    histograms.h_TG_assoc2_mva_vs_eta.emplace_back();
+    histograms.h_TG_fake_mva_vs_eta.emplace_back();
+    histograms.h_TG_assoc2_mva_vs_eta_hp.emplace_back();
+    histograms.h_TG_fake_mva_vs_eta_hp.emplace_back();
+    
+    for (size_t i = 1; i <= nMVAs; ++i) {
+      auto istr = std::to_string(i);
+      std::string pfix;
+    
+      if (i == 1) {
+        histograms.h_TG_assoc2_mva_hp.back().emplace_back();
+      
+        histograms.h_TG_assoc_mvacut_hp.back().emplace_back();
+        histograms.h_TG_assoc2_mvacut_hp.back().emplace_back();
+        histograms.h_TG_simul2_mvacut_hp.back().emplace_back();
+      
+        histograms.h_TG_assoc2_mva_vs_pt_hp.back().emplace_back();
+        histograms.h_TG_fake_mva_vs_pt_hp.back().emplace_back();
+        histograms.h_TG_assoc2_mva_vs_eta_hp.back().emplace_back();
+        histograms.h_TG_fake_mva_vs_eta_hp.back().emplace_back();
+      } else {
+        pfix = " (not loose-selected)";
+        std::string pfix2 = " (not HP-selected)";
+      
+        histograms.h_TG_assoc2_mva_hp.back().push_back(
+            ibook.book1D("TG_num_assoc(recoToSim)_mva" + istr + "_hp",
+                         "(TG) N of associated tracks (recoToSim) vs MVA" + istr + pfix2,
+                         nintMVA,
+                         minMVA,
+                         maxMVA));
+            
+        histograms.h_TG_assoc_mvacut_hp.back().push_back(
+            ibook.book1D("TG_num_assoc(simToReco)_mva" + istr + "cut_hp",
+                         "(TG) N of associated tracks (simToReco) vs cut on MVA" + istr + pfix2,
+                         nintMVA,
+                         minMVA,
+                         maxMVA));
+        histograms.h_TG_assoc2_mvacut_hp.back().push_back(
+            ibook.book1D("TG_num_assoc(recoToSim)_mva" + istr + "cut_hp",
+                         "(TG) N of associated tracks (recoToSim) vs cut on MVA" + istr + pfix2,
+                         nintMVA,
+                         minMVA,
+                         maxMVA));
+        histograms.h_TG_simul2_mvacut_hp.back().push_back(
+            ibook.book1D("TG_num_simul2_mva" + istr + "cut_hp",
+                         "(TG) N of simulated tracks (associated to any track) vs cut on MVA" + istr + pfix2,
+                         nintMVA,
+                         minMVA,
+                         maxMVA));
+            
+        histograms.h_TG_assoc2_mva_vs_pt_hp.back().push_back(
+            makeProfileIfLogX(ibook,
+                              useLogPt,
+                              ("TG_mva_assoc(recoToSim)_mva" + istr + "_pT_hp").c_str(),
+                              ("(TG) MVA" + istr + " of associated tracks (recoToSim) vs. track p_{T}" + pfix2).c_str(),
+                              nintPt,
+                              minPt,
+                              maxPt,
+                              minMVA,
+                              maxMVA));
+        histograms.h_TG_fake_mva_vs_pt_hp.back().push_back(
+            makeProfileIfLogX(ibook,
+                              useLogPt,
+                              ("TG_mva_fake_mva" + istr + "pT_hp").c_str(),
+                              ("(TG) MVA" + istr + " of non-associated tracks (recoToSim) vs. track p_{T}" + pfix2).c_str(),
+                              nintPt,
+                              minPt,
+                              maxPt,
+                              minMVA,
+                              maxMVA));
+        histograms.h_TG_assoc2_mva_vs_eta_hp.back().push_back(
+            ibook.bookProfile("TG_mva_assoc(recoToSim)_mva" + istr + "_eta_hp",
+                              "(TG) MVA" + istr + " of associated tracks (recoToSim) vs. track #eta" + pfix2,
+                              nintEta,
+                              minEta,
+                              maxEta,
+                              nintMVA,
+                              minMVA,
+                              maxMVA));
+        histograms.h_TG_fake_mva_vs_eta_hp.back().push_back(
+            ibook.bookProfile("TG_mva_fake_mva" + istr + "eta_hp",
+                              "(TG) MVA" + istr + " of non-associated tracks (recoToSim) vs. track #eta" + pfix2,
+                              nintEta,
+                              minEta,
+                              maxEta,
+                              nintMVA,
+                              minMVA,
+                              maxMVA));
+      }
+    
+      histograms.h_TG_reco_mva.back().push_back(
+          ibook.book1D("TG_num_reco_mva" + istr, "(TG) N of reco track vs MVA" + istr + pfix, nintMVA, minMVA, maxMVA));
+      histograms.h_TG_assoc2_mva.back().push_back(ibook.book1D("TG_num_assoc(recoToSim)_mva" + istr,
+                                                            "(TG) N of associated tracks (recoToSim) vs MVA" + istr + pfix,
+                                                            nintMVA,
+                                                            minMVA,
+                                                            maxMVA));
+      
+      histograms.h_TG_reco_mvacut.back().push_back(ibook.book1D(
+          "TG_num_reco_mva" + istr + "cut", "(TG) N of reco track vs cut on MVA" + istr + pfix, nintMVA, minMVA, maxMVA));
+      histograms.h_TG_assoc_mvacut.back().push_back(
+          ibook.book1D("TG_num_assoc(simToReco)_mva" + istr + "cut",
+                       "(TG) N of associated tracks (simToReco) vs cut on MVA" + istr + pfix,
                        nintMVA,
                        minMVA,
                        maxMVA));
-
-      histograms.h_TG_assoc_mvacut_hp.back().push_back(
-          ibook.book1D("TG_num_assoc(simToReco)_mva" + istr + "cut_hp",
-                       "(TG) N of associated tracks (simToReco) vs cut on MVA" + istr + pfix2,
+      histograms.h_TG_assoc2_mvacut.back().push_back(
+          ibook.book1D("TG_num_assoc(recoToSim)_mva" + istr + "cut",
+                       "(TG) N of associated tracks (recoToSim) vs cut on MVA" + istr + pfix,
                        nintMVA,
                        minMVA,
                        maxMVA));
-      histograms.h_TG_assoc2_mvacut_hp.back().push_back(
-          ibook.book1D("TG_num_assoc(recoToSim)_mva" + istr + "cut_hp",
-                       "(TG) N of associated tracks (recoToSim) vs cut on MVA" + istr + pfix2,
+      histograms.h_TG_simul2_mvacut.back().push_back(
+          ibook.book1D("TG_num_simul2_mva" + istr + "cut",
+                       "(TG) N of simulated tracks (associated to any track) vs cut on MVA" + istr + pfix,
                        nintMVA,
                        minMVA,
                        maxMVA));
-      histograms.h_TG_simul2_mvacut_hp.back().push_back(
-          ibook.book1D("TG_num_simul2_mva" + istr + "cut_hp",
-                       "(TG) N of simulated tracks (associated to any track) vs cut on MVA" + istr + pfix2,
-                       nintMVA,
-                       minMVA,
-                       maxMVA));
-
-      histograms.h_TG_assoc2_mva_vs_pt_hp.back().push_back(
+          
+      histograms.h_TG_assoc2_mva_vs_pt.back().push_back(
           makeProfileIfLogX(ibook,
                             useLogPt,
-                            ("TG_mva_assoc(recoToSim)_mva" + istr + "_pT_hp").c_str(),
-                            ("(TG) MVA" + istr + " of associated tracks (recoToSim) vs. track p_{T}" + pfix2).c_str(),
+                            ("TG_mva_assoc(recoToSim)_mva" + istr + "_pT").c_str(),
+                            ("(TG) MVA" + istr + " of associated tracks (recoToSim) vs. track p_{T}" + pfix).c_str(),
                             nintPt,
                             minPt,
                             maxPt,
                             minMVA,
                             maxMVA));
-      histograms.h_TG_fake_mva_vs_pt_hp.back().push_back(
+      histograms.h_TG_fake_mva_vs_pt.back().push_back(
           makeProfileIfLogX(ibook,
                             useLogPt,
-                            ("TG_mva_fake_mva" + istr + "pT_hp").c_str(),
-                            ("(TG) MVA" + istr + " of non-associated tracks (recoToSim) vs. track p_{T}" + pfix2).c_str(),
+                            ("TG_mva_fake_mva" + istr + "_pT").c_str(),
+                            ("(TG) MVA" + istr + " of non-associated tracks (recoToSim) vs. track p_{T}" + pfix).c_str(),
                             nintPt,
                             minPt,
                             maxPt,
                             minMVA,
                             maxMVA));
-      histograms.h_TG_assoc2_mva_vs_eta_hp.back().push_back(
-          ibook.bookProfile("TG_mva_assoc(recoToSim)_mva" + istr + "_eta_hp",
-                            "(TG) MVA" + istr + " of associated tracks (recoToSim) vs. track #eta" + pfix2,
+      histograms.h_TG_assoc2_mva_vs_eta.back().push_back(
+          ibook.bookProfile("TG_mva_assoc(recoToSim)_mva" + istr + "_eta",
+                            "(TG) MVA" + istr + " of associated tracks (recoToSim) vs. track #eta" + pfix,
                             nintEta,
                             minEta,
                             maxEta,
                             nintMVA,
                             minMVA,
                             maxMVA));
-      histograms.h_TG_fake_mva_vs_eta_hp.back().push_back(
-          ibook.bookProfile("TG_mva_fake_mva" + istr + "eta_hp",
-                            "(TG) MVA" + istr + " of non-associated tracks (recoToSim) vs. track #eta" + pfix2,
+      histograms.h_TG_fake_mva_vs_eta.back().push_back(
+          ibook.bookProfile("TG_mva_fake_mva" + istr + "_eta",
+                            "(TG) MVA" + istr + " of non-associated tracks (recoToSim) vs. track #eta" + pfix,
                             nintEta,
                             minEta,
                             maxEta,
@@ -2557,74 +3076,6 @@ void MTVHistoProducerAlgoForTracker::bookMVAHistos(DQMStore::IBooker& ibook, His
                             minMVA,
                             maxMVA));
     }
-
-    histograms.h_TG_reco_mva.back().push_back(
-        ibook.book1D("TG_num_reco_mva" + istr, "(TG) N of reco track vs MVA" + istr + pfix, nintMVA, minMVA, maxMVA));
-    histograms.h_TG_assoc2_mva.back().push_back(ibook.book1D("TG_num_assoc(recoToSim)_mva" + istr,
-                                                          "(TG) N of associated tracks (recoToSim) vs MVA" + istr + pfix,
-                                                          nintMVA,
-                                                          minMVA,
-                                                          maxMVA));
-
-    histograms.h_TG_reco_mvacut.back().push_back(ibook.book1D(
-        "TG_num_reco_mva" + istr + "cut", "(TG) N of reco track vs cut on MVA" + istr + pfix, nintMVA, minMVA, maxMVA));
-    histograms.h_TG_assoc_mvacut.back().push_back(
-        ibook.book1D("TG_num_assoc(simToReco)_mva" + istr + "cut",
-                     "(TG) N of associated tracks (simToReco) vs cut on MVA" + istr + pfix,
-                     nintMVA,
-                     minMVA,
-                     maxMVA));
-    histograms.h_TG_assoc2_mvacut.back().push_back(
-        ibook.book1D("TG_num_assoc(recoToSim)_mva" + istr + "cut",
-                     "(TG) N of associated tracks (recoToSim) vs cut on MVA" + istr + pfix,
-                     nintMVA,
-                     minMVA,
-                     maxMVA));
-    histograms.h_TG_simul2_mvacut.back().push_back(
-        ibook.book1D("TG_num_simul2_mva" + istr + "cut",
-                     "(TG) N of simulated tracks (associated to any track) vs cut on MVA" + istr + pfix,
-                     nintMVA,
-                     minMVA,
-                     maxMVA));
-
-    histograms.h_TG_assoc2_mva_vs_pt.back().push_back(
-        makeProfileIfLogX(ibook,
-                          useLogPt,
-                          ("TG_mva_assoc(recoToSim)_mva" + istr + "_pT").c_str(),
-                          ("(TG) MVA" + istr + " of associated tracks (recoToSim) vs. track p_{T}" + pfix).c_str(),
-                          nintPt,
-                          minPt,
-                          maxPt,
-                          minMVA,
-                          maxMVA));
-    histograms.h_TG_fake_mva_vs_pt.back().push_back(
-        makeProfileIfLogX(ibook,
-                          useLogPt,
-                          ("TG_mva_fake_mva" + istr + "_pT").c_str(),
-                          ("(TG) MVA" + istr + " of non-associated tracks (recoToSim) vs. track p_{T}" + pfix).c_str(),
-                          nintPt,
-                          minPt,
-                          maxPt,
-                          minMVA,
-                          maxMVA));
-    histograms.h_TG_assoc2_mva_vs_eta.back().push_back(
-        ibook.bookProfile("TG_mva_assoc(recoToSim)_mva" + istr + "_eta",
-                          "(TG) MVA" + istr + " of associated tracks (recoToSim) vs. track #eta" + pfix,
-                          nintEta,
-                          minEta,
-                          maxEta,
-                          nintMVA,
-                          minMVA,
-                          maxMVA));
-    histograms.h_TG_fake_mva_vs_eta.back().push_back(
-        ibook.bookProfile("TG_mva_fake_mva" + istr + "_eta",
-                          "(TG) MVA" + istr + " of non-associated tracks (recoToSim) vs. track #eta" + pfix,
-                          nintEta,
-                          minEta,
-                          maxEta,
-                          nintMVA,
-                          minMVA,
-                          maxMVA));
   }
 }
 
@@ -2667,16 +3118,17 @@ void MTVHistoProducerAlgoForTracker::fill_truthToReco_simTrack_truthGraph_histos
     // int nSimLayers,
     // int nSimPixelLayers,
     // int nSimStripMonoAndStereoLayers,
-    // const reco::Track* track,
+    const reco::Track* track,
     int numVertices,
     double dR,
     double dRJet,
     const math::XYZPoint* pvPosition,
     const TrackingVertex::LorentzVector* simPVPosition,
-    const math::XYZPoint& bsPosition) const {
-    // const std::vector<float>& mvas,
-    // unsigned int selectsLoose,
-    // unsigned int selectsHP) const {
+    const math::XYZPoint& bsPosition,
+    const std::vector<float>& mvas,
+    unsigned int selectsLoose,
+    unsigned int selectsHP) const {
+
   const auto eta = getEta(particle.momentum().eta());
   const auto phi = particle.momentum().phi();
   const auto pt = getPt(particle.momentum().pt());
@@ -2709,18 +3161,18 @@ void MTVHistoProducerAlgoForTracker::fill_truthToReco_simTrack_truthGraph_histos
   // selection is applied only in the TpSelector*. Have to think if
   // this is really what we want.
 
-  // if (pureTracks > 0) {
-  //   for (size_t i = 0; i < mvas.size(); ++i) {
-  //     if (i <= selectsLoose) {
-  //       histograms.h_TG_simul2_mvacut[count][i]->Fill(maxMVA);
-  //       histograms.h_TG_assoc_mvacut[count][i]->Fill(mvas[i]);
-  //     }
-  //     if (i >= 1 && i <= selectsHP) {
-  //       histograms.h_TG_simul2_mvacut_hp[count][i]->Fill(maxMVA);
-  //       histograms.h_TG_assoc_mvacut_hp[count][i]->Fill(mvas[i]);
-  //     }
-  //   }
-  // }
+  if (pureTracks > 0) {
+    for (size_t i = 0; i < mvas.size(); ++i) {
+      if (i <= selectsLoose) {
+        histograms.h_TG_simul2_mvacut[count][i]->Fill(maxMVA);
+        histograms.h_TG_assoc_mvacut[count][i]->Fill(mvas[i]);
+      }
+      if (i >= 1 && i <= selectsHP) {
+        histograms.h_TG_simul2_mvacut_hp[count][i]->Fill(maxMVA);
+        histograms.h_TG_assoc_mvacut_hp[count][i]->Fill(mvas[i]);
+      }
+    }
+  }
 
   if ((*TGpSelectorForEfficiencyVsEta)(particle, hitIndex)) {
     //effic vs eta
@@ -2807,8 +3259,8 @@ void MTVHistoProducerAlgoForTracker::fill_truthToReco_simTrack_truthGraph_histos
         if (doDzPVcutPlots_) {
           histograms.h_TG_simul2_dzpvcut[count]->Fill(0);
 
-          // const double dzpvcut = std::abs(track->dz(*pvPosition));
-          // histograms.h_TG_assoc_dzpvcut[count]->Fill(dzpvcut);
+          const double dzpvcut = std::abs(track->dz(*pvPosition));
+          histograms.h_TG_assoc_dzpvcut[count]->Fill(dzpvcut);
         }
       }
     }
@@ -3024,283 +3476,274 @@ void MTVHistoProducerAlgoForTracker::fill_generic_truthGraph_recoTrack_histos(co
                                                                               unsigned int selectsLoose,
                                                                               unsigned int selectsHP) const {
   //Fill track algo histogram
-  // histograms.h_algo[count]->Fill(track.algo());
-  // int sharedHits = sharedFraction * track.numberOfValidHits();
+  int sharedHits = sharedFraction * track.numberOfValidHits();
 
   //Compute fake rate vs eta
   const auto eta = getEta(track.momentum().eta());
   const auto phi = track.momentum().phi();
   const auto pt = getPt(sqrt(track.momentum().perp2()));
-  // const auto dxy = track.dxy(bsPosition);
-  // const auto dz = track.dz(bsPosition);
-  // const auto dxypv = pvPosition ? track.dxy(*pvPosition) : 0.0;
-  // const auto dzpv = pvPosition ? track.dz(*pvPosition) : 0.0;
-  // const auto nhits = track.found();
-  // const auto nlayers = track.hitPattern().trackerLayersWithMeasurement();
-  // const auto nPixelLayers = track.hitPattern().pixelLayersWithMeasurement();
-  // const auto n3DLayers = nPixelLayers + track.hitPattern().numberOfValidStripLayersWithMonoAndStereo();
-  // const auto refPointWrtBS = track.referencePoint() - bsPosition;
-  // const auto vertxy = std::sqrt(refPointWrtBS.perp2());
-  // const auto vertz = refPointWrtBS.z();
-  // const auto chi2 = track.normalizedChi2();
-  // const auto chi2prob = TMath::Prob(track.chi2(), (int)track.ndof());
-  // const bool fillSeedingLayerSets = !seedingLayerSetNames.empty();
-  // const unsigned int seedingLayerSetBin = fillSeedingLayerSets ? getSeedingLayerSetBin(track, ttopo) : 0;
-  // const auto simpvz = simPVPosition ? simPVPosition->z() : 0.0;
+  const auto dxy = track.dxy(bsPosition);
+  const auto dz = track.dz(bsPosition);
+  const auto dxypv = pvPosition ? track.dxy(*pvPosition) : 0.0;
+  const auto dzpv = pvPosition ? track.dz(*pvPosition) : 0.0;
+  const auto nhits = track.found();
+  const auto nlayers = track.hitPattern().trackerLayersWithMeasurement();
+  const auto nPixelLayers = track.hitPattern().pixelLayersWithMeasurement();
+  const auto n3DLayers = nPixelLayers + track.hitPattern().numberOfValidStripLayersWithMonoAndStereo();
+  const auto refPointWrtBS = track.referencePoint() - bsPosition;
+  const auto vertxy = std::sqrt(refPointWrtBS.perp2());
+  const auto vertz = refPointWrtBS.z();
+  const auto chi2 = track.normalizedChi2();
+  const auto chi2prob = TMath::Prob(track.chi2(), (int)track.ndof());
+  const bool fillSeedingLayerSets = !seedingLayerSetNames.empty();
+  const unsigned int seedingLayerSetBin = fillSeedingLayerSets ? getSeedingLayerSetBin(track, ttopo) : 0;
+  const auto simpvz = simPVPosition ? simPVPosition->z() : 0.0;
 
   const bool paramsValid = !trackFromSeedFitFailed(track);
 
   if (paramsValid) {
-    histograms.h_TGReconstructedEta->Fill(eta);
-    histograms.h_TGReconstructedPhi->Fill(phi);
-    histograms.h_TGReconstructedPt->Fill(pt);
 
-    if (isMatched) {
-      histograms.h_TGMatchedEta->Fill(eta);
-      histograms.h_TGMatchedPhi->Fill(phi);
-      histograms.h_TGMatchedPt->Fill(pt);
+    histograms.h_TG_recopTvseta[count]->Fill(eta, pt);
+    histograms.h_TG_recodxy[count]->Fill(dxy);
+    histograms.h_TG_recodz[count]->Fill(dz);
+    histograms.h_TG_recochi2[count]->Fill(chi2);
+    histograms.h_TG_recochi2prob[count]->Fill(chi2prob);
+    histograms.h_TG_recovertpos[count]->Fill(vertxy);
+    histograms.h_TG_recozpos[count]->Fill(vertz);
+    histograms.h_TG_recodr[count]->Fill(dR);
+    histograms.h_TG_recodrj[count]->Fill(dRJet);
+    if (dRJet <= 99999)  //dRJet can be set to numeric_limits max^2, this is a protection
+      histograms.TG_chi2_vs_drj[count]->Fill(dRJet, chi2);
+    if (fillSeedingLayerSets)
+      histograms.h_TG_reco_seedingLayerSet[count]->Fill(seedingLayerSetBin);
+    if (pvPosition) {
+      histograms.h_TG_recodxypv[count]->Fill(dxypv);
+      histograms.h_TG_recodzpv[count]->Fill(dzpv);
+      histograms.h_TG_recodxypvzoomed[count]->Fill(dxypv);
+      histograms.h_TG_recodzpvzoomed[count]->Fill(dzpv);
+
+      if (doDzPVcutPlots_)
+        histograms.h_TG_reco_dzpvcut[count]->Fill(std::abs(dzpv));
+    }
+    if (simPVPosition) {
+      histograms.h_TG_reco_simpvz[count]->Fill(simpvz);
+    }
+    if ((*trackSelectorVsEta)(track, bsPosition)) {
+      histograms.h_TG_reco2eta[count]->Fill(eta);
+    }
+    if ((*trackSelectorVsPt)(track, bsPosition)) {
+      histograms.h_TG_reco2pT[count]->Fill(pt);
+      histograms.h_TG_reco2pTvseta[count]->Fill(eta, pt);
+    }
+  }
+  histograms.h_TG_recohit[count]->Fill(nhits);
+  histograms.h_TG_recolayer[count]->Fill(nlayers);
+  histograms.h_TG_recopixellayer[count]->Fill(nPixelLayers);
+  histograms.h_TG_reco3Dlayer[count]->Fill(n3DLayers);
+  histograms.h_TG_recopu[count]->Fill(numVertices);
+  if ((*trackSelectorVsPhi)(track, bsPosition)) {
+    histograms.h_TG_reco2pu[count]->Fill(numVertices);
+  }
+
+  if (!mvas.empty()) {
+    assert(histograms.h_TG_reco_mva.size() > static_cast<size_t>(count));
+    assert(histograms.h_TG_reco_mvacut.size() > static_cast<size_t>(count));
+    assert(histograms.h_TG_reco_mva_hp.size() > static_cast<size_t>(count));
+    assert(histograms.h_TG_reco_mvacut_hp.size() > static_cast<size_t>(count));
+
+    fillMVAHistos(histograms.h_TG_reco_mva[count],
+                  histograms.h_TG_reco_mvacut[count],
+                  histograms.h_TG_reco_mva_hp[count],
+                  histograms.h_TG_reco_mvacut_hp[count],
+                  mvas,
+                  selectsLoose,
+                  selectsHP);
+  }
+
+  if (isMatched) {
+    if (paramsValid) {
+      histograms.h_TG_assoc2eta[count]->Fill(eta);
+      histograms.h_TG_assoc2phi[count]->Fill(phi);
+      histograms.h_TG_assoc2pT[count]->Fill(pt);
+      histograms.h_TG_assoc2pTvseta[count]->Fill(eta, pt);
+      histograms.h_TG_assoc2dxy[count]->Fill(dxy);
+      histograms.h_TG_assoc2dz[count]->Fill(dz);
+      histograms.h_TG_assoc2hit[count]->Fill(nhits);
+      histograms.h_TG_assoc2chi2[count]->Fill(chi2);
+      histograms.h_TG_assoc2chi2prob[count]->Fill(chi2prob);
+      histograms.TG_assoc_chi2_vs_eta[count]->Fill(eta, chi2);
+      histograms.TG_assoc_chi2prob_vs_eta[count]->Fill(eta, chi2prob);
+      histograms.TG_assoc_chi2_vs_pt[count]->Fill(pt, chi2);
+      histograms.TG_assoc_chi2prob_vs_pt[count]->Fill(pt, chi2prob);
+      if (dRJet <= 99999) {  //dRJet can be set to numeric_limits max^2, this is a protection
+        histograms.TG_assoc_chi2_vs_drj[count]->Fill(dRJet, chi2);
+        histograms.TG_assoc_chi2prob_vs_drj[count]->Fill(dRJet, chi2prob);
+      }
+      histograms.h_TG_assoc2vertpos[count]->Fill(vertxy);
+      histograms.h_TG_assoc2zpos[count]->Fill(vertz);
+      histograms.h_TG_assoc2dr[count]->Fill(dR);
+      histograms.h_TG_assoc2drj[count]->Fill(dRJet);
+      if (fillSeedingLayerSets)
+        histograms.h_TG_assoc2_seedingLayerSet[count]->Fill(seedingLayerSetBin);
+      if (pvPosition) {
+        histograms.h_TG_assoc2dxypv[count]->Fill(dxypv);
+        histograms.h_TG_assoc2dzpv[count]->Fill(dzpv);
+        histograms.h_TG_assoc2dxypvzoomed[count]->Fill(dxypv);
+        histograms.h_TG_assoc2dzpvzoomed[count]->Fill(dzpv);
+
+        if (doDzPVcutPlots_)
+          histograms.h_TG_assoc2_dzpvcut[count]->Fill(std::abs(dzpv));
+      }
+      if (simPVPosition) {
+        histograms.h_TG_assoc2_simpvz[count]->Fill(simpvz);
+      }
+    }
+    histograms.h_TG_assoc2layer[count]->Fill(nlayers);
+    histograms.h_TG_assoc2pixellayer[count]->Fill(nPixelLayers);
+    histograms.h_TG_assoc23Dlayer[count]->Fill(n3DLayers);
+    histograms.h_TG_assoc2pu[count]->Fill(numVertices);
+
+    if (!mvas.empty()) {
+      assert(histograms.h_TG_reco_mva.size() > static_cast<size_t>(count));
+      assert(histograms.h_TG_reco_mvacut.size() > static_cast<size_t>(count));
+      assert(histograms.h_TG_reco_mva_hp.size() > static_cast<size_t>(count));
+      assert(histograms.h_TG_reco_mvacut_hp.size() > static_cast<size_t>(count));
+      fillMVAHistos(histograms.h_TG_assoc2_mva[count],
+                    histograms.h_TG_assoc2_mvacut[count],
+                    histograms.h_TG_assoc2_mva_hp[count],
+                    histograms.h_TG_assoc2_mvacut_hp[count],
+                    mvas,
+                    selectsLoose,
+                    selectsHP);
+      assert(histograms.h_TG_assoc2_mva_vs_pt.size() > static_cast<size_t>(count));
+      assert(histograms.h_TG_assoc2_mva_vs_pt_hp.size() > static_cast<size_t>(count));
+      fillMVAHistos(pt,
+                    histograms.h_TG_assoc2_mva_vs_pt[count],
+                    histograms.h_TG_assoc2_mva_vs_pt_hp[count],
+                    mvas,
+                    selectsLoose,
+                    selectsHP);
+      assert(histograms.h_TG_assoc2_mva_vs_eta.size() > static_cast<size_t>(count));
+      assert(histograms.h_TG_assoc2_mva_vs_eta_hp.size() > static_cast<size_t>(count));
+      fillMVAHistos(eta,
+                    histograms.h_TG_assoc2_mva_vs_eta[count],
+                    histograms.h_TG_assoc2_mva_vs_eta_hp[count],
+                    mvas,
+                    selectsLoose,
+                    selectsHP);
     }
 
-    // histograms.h_recopTvseta[count]->Fill(eta, pt);
-    // histograms.h_recodxy[count]->Fill(dxy);
-    // histograms.h_recodz[count]->Fill(dz);
-    // histograms.h_recochi2[count]->Fill(chi2);
-    // histograms.h_recochi2prob[count]->Fill(chi2prob);
-    // histograms.h_recovertpos[count]->Fill(vertxy);
-    // histograms.h_recozpos[count]->Fill(vertz);
-    // histograms.h_recodr[count]->Fill(dR);
-    // histograms.h_recodrj[count]->Fill(dRJet);
-    // if (dRJet <= 99999)  //dRJet can be set to numeric_limits max^2, this is a protection
-    //   histograms.chi2_vs_drj[count]->Fill(dRJet, chi2);
-    // if (fillSeedingLayerSets)
-    //   histograms.h_reco_seedingLayerSet[count]->Fill(seedingLayerSetBin);
-    // if (pvPosition) {
-    //   histograms.h_recodxypv[count]->Fill(dxypv);
-    //   histograms.h_recodzpv[count]->Fill(dzpv);
-    //   histograms.h_recodxypvzoomed[count]->Fill(dxypv);
-    //   histograms.h_recodzpvzoomed[count]->Fill(dzpv);
+    if (histograms.TG_nrecHit_vs_nsimHit_rec2sim[count])
+      histograms.TG_nrecHit_vs_nsimHit_rec2sim[count]->Fill(track.numberOfValidHits(), nSimHits);
+    histograms.h_TG_assocFraction[count]->Fill(sharedFraction);
+    histograms.h_TG_assocSharedHit[count]->Fill(sharedHits);
 
-    //   if (doDzPVcutPlots_)
-    //     histograms.h_reco_dzpvcut[count]->Fill(std::abs(dzpv));
-    // }
-    // if (simPVPosition) {
-    //   histograms.h_reco_simpvz[count]->Fill(simpvz);
-    // }
-    // if ((*trackSelectorVsEta)(track, bsPosition)) {
-    //   histograms.h_reco2eta[count]->Fill(eta);
-    // }
-    // if ((*trackSelectorVsPt)(track, bsPosition)) {
-    //   histograms.h_reco2pT[count]->Fill(pt);
-    //   histograms.h_reco2pTvseta[count]->Fill(eta, pt);
-    // }
+    if (!doSeedPlots_ && !isChargeMatched) {
+      histograms.h_TG_misideta[count]->Fill(eta);
+      histograms.h_TG_misidphi[count]->Fill(phi);
+      histograms.h_TG_misidpT[count]->Fill(pt);
+      histograms.h_TG_misidpTvseta[count]->Fill(eta, pt);
+      histograms.h_TG_misiddxy[count]->Fill(dxy);
+      histograms.h_TG_misiddz[count]->Fill(dz);
+      histograms.h_TG_misidhit[count]->Fill(nhits);
+      histograms.h_TG_misidlayer[count]->Fill(nlayers);
+      histograms.h_TG_misidpixellayer[count]->Fill(nPixelLayers);
+      histograms.h_TG_misid3Dlayer[count]->Fill(n3DLayers);
+      histograms.h_TG_misidpu[count]->Fill(numVertices);
+      histograms.h_TG_misidchi2[count]->Fill(chi2);
+      histograms.h_TG_misidchi2prob[count]->Fill(chi2prob);
+      if (pvPosition) {
+        histograms.h_TG_misiddxypv[count]->Fill(dxypv);
+        histograms.h_TG_misiddzpv[count]->Fill(dzpv);
+        histograms.h_TG_misiddxypvzoomed[count]->Fill(dxypv);
+        histograms.h_TG_misiddzpvzoomed[count]->Fill(dzpv);
+      }
+    }
+
+    if (numAssocRecoTracks > 1) {
+      if (paramsValid) {
+        histograms.h_TG_loopereta[count]->Fill(eta);
+        histograms.h_TG_looperphi[count]->Fill(phi);
+        histograms.h_TG_looperpT[count]->Fill(pt);
+        histograms.h_TG_looperpTvseta[count]->Fill(eta, pt);
+        histograms.h_TG_looperdxy[count]->Fill(dxy);
+        histograms.h_TG_looperdz[count]->Fill(dz);
+        histograms.h_TG_looperchi2[count]->Fill(chi2);
+        histograms.h_TG_looperchi2prob[count]->Fill(chi2prob);
+        histograms.h_TG_loopervertpos[count]->Fill(vertxy);
+        histograms.h_TG_looperzpos[count]->Fill(vertz);
+        histograms.h_TG_looperdr[count]->Fill(dR);
+        histograms.h_TG_looperdrj[count]->Fill(dRJet);
+        if (fillSeedingLayerSets)
+          histograms.h_TG_looper_seedingLayerSet[count]->Fill(seedingLayerSetBin);
+        if (pvPosition) {
+          histograms.h_TG_looperdxypv[count]->Fill(dxypv);
+          histograms.h_TG_looperdzpv[count]->Fill(dzpv);
+          histograms.h_TG_looperdxypvzoomed[count]->Fill(dxypv);
+          histograms.h_TG_looperdzpvzoomed[count]->Fill(dzpv);
+        }
+        if (simPVPosition) {
+          histograms.h_TG_looper_simpvz[count]->Fill(simpvz);
+        }
+      }
+      histograms.h_TG_looperhit[count]->Fill(nhits);
+      histograms.h_TG_looperlayer[count]->Fill(nlayers);
+      histograms.h_TG_looperpixellayer[count]->Fill(nPixelLayers);
+      histograms.h_TG_looper3Dlayer[count]->Fill(n3DLayers);
+      histograms.h_TG_looperpu[count]->Fill(numVertices);
+    }
+    if (!isSigMatched) {
+      if (paramsValid) {
+        histograms.h_TG_pileupeta[count]->Fill(eta);
+        histograms.h_TG_pileupphi[count]->Fill(phi);
+        histograms.h_TG_pileuppT[count]->Fill(pt);
+        histograms.h_TG_pileuppTvseta[count]->Fill(eta, pt);
+        histograms.h_TG_pileupdxy[count]->Fill(dxy);
+        histograms.h_TG_pileupdz[count]->Fill(dz);
+        histograms.h_TG_pileupchi2[count]->Fill(chi2);
+        histograms.h_TG_pileupchi2prob[count]->Fill(chi2prob);
+        histograms.h_TG_pileupvertpos[count]->Fill(vertxy);
+        histograms.h_TG_pileupzpos[count]->Fill(vertz);
+        histograms.h_TG_pileupdr[count]->Fill(dR);
+        histograms.h_TG_pileupdrj[count]->Fill(dRJet);
+        if (fillSeedingLayerSets)
+          histograms.h_TG_pileup_seedingLayerSet[count]->Fill(seedingLayerSetBin);
+        if (pvPosition) {
+          histograms.h_TG_pileupdxypv[count]->Fill(dxypv);
+          histograms.h_TG_pileupdzpv[count]->Fill(dzpv);
+          histograms.h_TG_pileupdxypvzoomed[count]->Fill(dxypv);
+          histograms.h_TG_pileupdzpvzoomed[count]->Fill(dzpv);
+
+          if (doDzPVcutPlots_)
+            histograms.h_TG_pileup_dzpvcut[count]->Fill(std::abs(dzpv));
+        }
+        if (simPVPosition) {
+          histograms.h_TG_pileup_simpvz[count]->Fill(simpvz);
+        }
+      }
+      histograms.h_TG_pileuphit[count]->Fill(nhits);
+      histograms.h_TG_pileuplayer[count]->Fill(nlayers);
+      histograms.h_TG_pileuppixellayer[count]->Fill(nPixelLayers);
+      histograms.h_TG_pileup3Dlayer[count]->Fill(n3DLayers);
+      histograms.h_TG_pileuppu[count]->Fill(numVertices);
+    }
   }
-  // histograms.h_recohit[count]->Fill(nhits);
-  // histograms.h_recolayer[count]->Fill(nlayers);
-  // histograms.h_recopixellayer[count]->Fill(nPixelLayers);
-  // histograms.h_reco3Dlayer[count]->Fill(n3DLayers);
-  // histograms.h_recopu[count]->Fill(numVertices);
-  // if ((*trackSelectorVsPhi)(track, bsPosition)) {
-  //   histograms.h_reco2pu[count]->Fill(numVertices);
-  // }
-
-  // if (!mvas.empty()) {
-  //   assert(histograms.h_reco_mva.size() > static_cast<size_t>(count));
-  //   assert(histograms.h_reco_mvacut.size() > static_cast<size_t>(count));
-  //   assert(histograms.h_reco_mva_hp.size() > static_cast<size_t>(count));
-  //   assert(histograms.h_reco_mvacut_hp.size() > static_cast<size_t>(count));
-
-  //   fillMVAHistos(histograms.h_reco_mva[count],
-  //                 histograms.h_reco_mvacut[count],
-  //                 histograms.h_reco_mva_hp[count],
-  //                 histograms.h_reco_mvacut_hp[count],
-  //                 mvas,
-  //                 selectsLoose,
-  //                 selectsHP);
-  // }
-
-  // if (isMatched) {
-  //   if (paramsValid) {
-  //     histograms.h_assoc2eta[count]->Fill(eta);
-  //     histograms.h_assoc2phi[count]->Fill(phi);
-  //     histograms.h_assoc2pT[count]->Fill(pt);
-  //     histograms.h_assoc2pTvseta[count]->Fill(eta, pt);
-  //     histograms.h_assoc2dxy[count]->Fill(dxy);
-  //     histograms.h_assoc2dz[count]->Fill(dz);
-  //     histograms.h_assoc2hit[count]->Fill(nhits);
-  //     histograms.h_assoc2chi2[count]->Fill(chi2);
-  //     histograms.h_assoc2chi2prob[count]->Fill(chi2prob);
-  //     histograms.assoc_chi2_vs_eta[count]->Fill(eta, chi2);
-  //     histograms.assoc_chi2prob_vs_eta[count]->Fill(eta, chi2prob);
-  //     histograms.assoc_chi2_vs_pt[count]->Fill(pt, chi2);
-  //     histograms.assoc_chi2prob_vs_pt[count]->Fill(pt, chi2prob);
-  //     if (dRJet <= 99999) {  //dRJet can be set to numeric_limits max^2, this is a protection
-  //       histograms.assoc_chi2_vs_drj[count]->Fill(dRJet, chi2);
-  //       histograms.assoc_chi2prob_vs_drj[count]->Fill(dRJet, chi2prob);
-  //     }
-  //     histograms.h_assoc2vertpos[count]->Fill(vertxy);
-  //     histograms.h_assoc2zpos[count]->Fill(vertz);
-  //     histograms.h_assoc2dr[count]->Fill(dR);
-  //     histograms.h_assoc2drj[count]->Fill(dRJet);
-  //     if (fillSeedingLayerSets)
-  //       histograms.h_assoc2_seedingLayerSet[count]->Fill(seedingLayerSetBin);
-  //     if (pvPosition) {
-  //       histograms.h_assoc2dxypv[count]->Fill(dxypv);
-  //       histograms.h_assoc2dzpv[count]->Fill(dzpv);
-  //       histograms.h_assoc2dxypvzoomed[count]->Fill(dxypv);
-  //       histograms.h_assoc2dzpvzoomed[count]->Fill(dzpv);
-
-  //       if (doDzPVcutPlots_)
-  //         histograms.h_assoc2_dzpvcut[count]->Fill(std::abs(dzpv));
-  //     }
-  //     if (simPVPosition) {
-  //       histograms.h_assoc2_simpvz[count]->Fill(simpvz);
-  //     }
-  //   }
-  //   histograms.h_assoc2layer[count]->Fill(nlayers);
-  //   histograms.h_assoc2pixellayer[count]->Fill(nPixelLayers);
-  //   histograms.h_assoc23Dlayer[count]->Fill(n3DLayers);
-  //   histograms.h_assoc2pu[count]->Fill(numVertices);
-
-  //   if (!mvas.empty()) {
-  //     assert(histograms.h_reco_mva.size() > static_cast<size_t>(count));
-  //     assert(histograms.h_reco_mvacut.size() > static_cast<size_t>(count));
-  //     assert(histograms.h_reco_mva_hp.size() > static_cast<size_t>(count));
-  //     assert(histograms.h_reco_mvacut_hp.size() > static_cast<size_t>(count));
-  //     fillMVAHistos(histograms.h_assoc2_mva[count],
-  //                   histograms.h_assoc2_mvacut[count],
-  //                   histograms.h_assoc2_mva_hp[count],
-  //                   histograms.h_assoc2_mvacut_hp[count],
-  //                   mvas,
-  //                   selectsLoose,
-  //                   selectsHP);
-  //     assert(histograms.h_assoc2_mva_vs_pt.size() > static_cast<size_t>(count));
-  //     assert(histograms.h_assoc2_mva_vs_pt_hp.size() > static_cast<size_t>(count));
-  //     fillMVAHistos(pt,
-  //                   histograms.h_assoc2_mva_vs_pt[count],
-  //                   histograms.h_assoc2_mva_vs_pt_hp[count],
-  //                   mvas,
-  //                   selectsLoose,
-  //                   selectsHP);
-  //     assert(histograms.h_assoc2_mva_vs_eta.size() > static_cast<size_t>(count));
-  //     assert(histograms.h_assoc2_mva_vs_eta_hp.size() > static_cast<size_t>(count));
-  //     fillMVAHistos(eta,
-  //                   histograms.h_assoc2_mva_vs_eta[count],
-  //                   histograms.h_assoc2_mva_vs_eta_hp[count],
-  //                   mvas,
-  //                   selectsLoose,
-  //                   selectsHP);
-  //   }
-
-  //   if (histograms.nrecHit_vs_nsimHit_rec2sim[count])
-  //     histograms.nrecHit_vs_nsimHit_rec2sim[count]->Fill(track.numberOfValidHits(), nSimHits);
-  //   histograms.h_assocFraction[count]->Fill(sharedFraction);
-  //   histograms.h_assocSharedHit[count]->Fill(sharedHits);
-
-  //   if (!doSeedPlots_ && !isChargeMatched) {
-  //     histograms.h_misideta[count]->Fill(eta);
-  //     histograms.h_misidphi[count]->Fill(phi);
-  //     histograms.h_misidpT[count]->Fill(pt);
-  //     histograms.h_misidpTvseta[count]->Fill(eta, pt);
-  //     histograms.h_misiddxy[count]->Fill(dxy);
-  //     histograms.h_misiddz[count]->Fill(dz);
-  //     histograms.h_misidhit[count]->Fill(nhits);
-  //     histograms.h_misidlayer[count]->Fill(nlayers);
-  //     histograms.h_misidpixellayer[count]->Fill(nPixelLayers);
-  //     histograms.h_misid3Dlayer[count]->Fill(n3DLayers);
-  //     histograms.h_misidpu[count]->Fill(numVertices);
-  //     histograms.h_misidchi2[count]->Fill(chi2);
-  //     histograms.h_misidchi2prob[count]->Fill(chi2prob);
-  //     if (pvPosition) {
-  //       histograms.h_misiddxypv[count]->Fill(dxypv);
-  //       histograms.h_misiddzpv[count]->Fill(dzpv);
-  //       histograms.h_misiddxypvzoomed[count]->Fill(dxypv);
-  //       histograms.h_misiddzpvzoomed[count]->Fill(dzpv);
-  //     }
-  //   }
-
-  //   if (numAssocRecoTracks > 1) {
-  //     if (paramsValid) {
-  //       histograms.h_loopereta[count]->Fill(eta);
-  //       histograms.h_looperphi[count]->Fill(phi);
-  //       histograms.h_looperpT[count]->Fill(pt);
-  //       histograms.h_looperpTvseta[count]->Fill(eta, pt);
-  //       histograms.h_looperdxy[count]->Fill(dxy);
-  //       histograms.h_looperdz[count]->Fill(dz);
-  //       histograms.h_looperchi2[count]->Fill(chi2);
-  //       histograms.h_looperchi2prob[count]->Fill(chi2prob);
-  //       histograms.h_loopervertpos[count]->Fill(vertxy);
-  //       histograms.h_looperzpos[count]->Fill(vertz);
-  //       histograms.h_looperdr[count]->Fill(dR);
-  //       histograms.h_looperdrj[count]->Fill(dRJet);
-  //       if (fillSeedingLayerSets)
-  //         histograms.h_looper_seedingLayerSet[count]->Fill(seedingLayerSetBin);
-  //       if (pvPosition) {
-  //         histograms.h_looperdxypv[count]->Fill(dxypv);
-  //         histograms.h_looperdzpv[count]->Fill(dzpv);
-  //         histograms.h_looperdxypvzoomed[count]->Fill(dxypv);
-  //         histograms.h_looperdzpvzoomed[count]->Fill(dzpv);
-  //       }
-  //       if (simPVPosition) {
-  //         histograms.h_looper_simpvz[count]->Fill(simpvz);
-  //       }
-  //     }
-  //     histograms.h_looperhit[count]->Fill(nhits);
-  //     histograms.h_looperlayer[count]->Fill(nlayers);
-  //     histograms.h_looperpixellayer[count]->Fill(nPixelLayers);
-  //     histograms.h_looper3Dlayer[count]->Fill(n3DLayers);
-  //     histograms.h_looperpu[count]->Fill(numVertices);
-  //   }
-  //   if (!isSigMatched) {
-  //     if (paramsValid) {
-  //       histograms.h_pileupeta[count]->Fill(eta);
-  //       histograms.h_pileupphi[count]->Fill(phi);
-  //       histograms.h_pileuppT[count]->Fill(pt);
-  //       histograms.h_pileuppTvseta[count]->Fill(eta, pt);
-  //       histograms.h_pileupdxy[count]->Fill(dxy);
-  //       histograms.h_pileupdz[count]->Fill(dz);
-  //       histograms.h_pileupchi2[count]->Fill(chi2);
-  //       histograms.h_pileupchi2prob[count]->Fill(chi2prob);
-  //       histograms.h_pileupvertpos[count]->Fill(vertxy);
-  //       histograms.h_pileupzpos[count]->Fill(vertz);
-  //       histograms.h_pileupdr[count]->Fill(dR);
-  //       histograms.h_pileupdrj[count]->Fill(dRJet);
-  //       if (fillSeedingLayerSets)
-  //         histograms.h_pileup_seedingLayerSet[count]->Fill(seedingLayerSetBin);
-  //       if (pvPosition) {
-  //         histograms.h_pileupdxypv[count]->Fill(dxypv);
-  //         histograms.h_pileupdzpv[count]->Fill(dzpv);
-  //         histograms.h_pileupdxypvzoomed[count]->Fill(dxypv);
-  //         histograms.h_pileupdzpvzoomed[count]->Fill(dzpv);
-
-  //         if (doDzPVcutPlots_)
-  //           histograms.h_pileup_dzpvcut[count]->Fill(std::abs(dzpv));
-  //       }
-  //       if (simPVPosition) {
-  //         histograms.h_pileup_simpvz[count]->Fill(simpvz);
-  //       }
-  //     }
-  //     histograms.h_pileuphit[count]->Fill(nhits);
-  //     histograms.h_pileuplayer[count]->Fill(nlayers);
-  //     histograms.h_pileuppixellayer[count]->Fill(nPixelLayers);
-  //     histograms.h_pileup3Dlayer[count]->Fill(n3DLayers);
-  //     histograms.h_pileuppu[count]->Fill(numVertices);
-  //   }
-  // } else {  // !isMatched
-  //   if (!mvas.empty()) {
-  //     assert(histograms.h_fake_mva_vs_pt.size() > static_cast<size_t>(count));
-  //     assert(histograms.h_fake_mva_vs_pt_hp.size() > static_cast<size_t>(count));
-  //     assert(histograms.h_fake_mva_vs_eta.size() > static_cast<size_t>(count));
-  //     assert(histograms.h_fake_mva_vs_eta_hp.size() > static_cast<size_t>(count));
-  //     fillMVAHistos(
-  //         pt, histograms.h_fake_mva_vs_pt[count], histograms.h_fake_mva_vs_pt_hp[count], mvas, selectsLoose, selectsHP);
-  //     fillMVAHistos(eta,
-  //                   histograms.h_fake_mva_vs_eta[count],
-  //                   histograms.h_fake_mva_vs_eta_hp[count],
-  //                   mvas,
-  //                   selectsLoose,
-  //                   selectsHP);
-  //   }
-  // }
+   else {  // !isMatched
+    if (!mvas.empty()) {
+      assert(histograms.h_TG_fake_mva_vs_pt.size() > static_cast<size_t>(count));
+      assert(histograms.h_TG_fake_mva_vs_pt_hp.size() > static_cast<size_t>(count));
+      assert(histograms.h_TG_fake_mva_vs_eta.size() > static_cast<size_t>(count));
+      assert(histograms.h_TG_fake_mva_vs_eta_hp.size() > static_cast<size_t>(count));
+      fillMVAHistos(
+          pt, histograms.h_TG_fake_mva_vs_pt[count], histograms.h_TG_fake_mva_vs_pt_hp[count], mvas, selectsLoose, selectsHP);
+      fillMVAHistos(eta,
+                    histograms.h_TG_fake_mva_vs_eta[count],
+                    histograms.h_TG_fake_mva_vs_eta_hp[count],
+                    mvas,
+                    selectsLoose,
+                    selectsHP);
+    }
+  }
 }
 
 void MTVHistoProducerAlgoForTracker::fill_generic_recoTrack_histos(const Histograms& histograms,

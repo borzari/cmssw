@@ -32,62 +32,6 @@ struct MTVHistoProducerAlgoForTrackerHistograms {
   using METype = dqm::reco::MonitorElement*;
   METype h_ptSIM, h_etaSIM, h_phiSIM, h_tracksSIM, h_vertposSIM, h_bunchxSIM;
 
-  // TruthGraph initial tests
-  METype h_TGSimulatedEta, h_TGFoundEta, h_TGDuplicatedEta, h_TGReconstructedEta, h_TGMatchedEta;
-  METype h_TGSimulatedPhi, h_TGFoundPhi, h_TGDuplicatedPhi, h_TGReconstructedPhi, h_TGMatchedPhi;
-  METype h_TGSimulatedPt, h_TGFoundPt, h_TGDuplicatedPt, h_TGReconstructedPt, h_TGMatchedPt;
-
-  // TruthGraph: histograms are organized in the order they appear in MTVHistoProducerAlgoForTracker.cc
-  METype h_TG_ptSIM, h_TG_etaSIM, h_TG_phiSIM, h_TG_tracksSIM, h_TG_vertposSIM, h_TG_bunchxSIM;
-
-  // TruthGraph: histograms are organized in the order they appear in MTVHistoProducerAlgoForTracker.cc
-  std::vector<METype> h_TG_assoceta, h_TG_simuleta, h_TG_assocpT, h_TG_simulpT, h_TG_assocpTvseta, h_TG_simulpu;
-  std::vector<METype> h_TG_simulpTvseta, h_TG_assochit, h_TG_simulhit, h_TG_assoclayer, h_TG_simullayer;
-  std::vector<METype> h_TG_assocpixellayer, h_TG_simulpixellayer, h_TG_assoc3Dlayer, h_TG_simul3Dlayer, h_TG_assocpu;
-  std::vector<METype> h_TG_assocphi, h_TG_simulphi, h_TG_assocdxy, h_TG_simuldxy, h_TG_assocdz;
-  std::vector<METype> h_TG_simuldz, h_TG_assocvertpos, h_TG_simulvertpos, h_TG_assoczpos, h_TG_simulzpos;
-  std::vector<METype> h_TG_assocdr, h_TG_simuldr, h_TG_assocdrj, h_TG_simuldrj, h_TG_simul_simpvz;
-  std::vector<METype> h_TG_assoc_simpvz, TG_nrecHit_vs_nsimHit_sim2rec, h_TG_duplicates_oriAlgo_vs_oriAlgo;
-
-  // TruthGraph: histograms are organized in the order they appear in MTVHistoProducerAlgoForTracker.cc
-  std::vector<METype> h_TG_assocdxypv, h_TG_simuldxypv, h_TG_assocdzpv, h_TG_simuldzpv, h_TG_assocdxypvzoomed;
-  std::vector<METype> h_TG_simuldxypvzoomed, h_TG_assocdzpvzoomed, h_TG_simuldzpvzoomed, h_TG_assoc_dzpvcut, h_TG_simul_dzpvcut;
-  std::vector<METype> h_TG_simul2_dzpvcut;
-
-  // TruthGraph: histograms are organized in the order they appear in MTVHistoProducerAlgoForTracker.cc
-  std::vector<METype> h_TG_fakes, h_TG_reco2eta, h_TG_assoc2eta, h_TG_loopereta, h_TG_misideta;
-  std::vector<METype> h_TG_pileupeta, h_TG_reco2pT, h_TG_assoc2pT, h_TG_looperpT, h_TG_misidpT;
-  std::vector<METype> h_TG_pileuppT, h_TG_reco2pTvseta, h_TG_assoc2pTvseta, h_TG_looperpTvseta, h_TG_misidpTvseta;
-  std::vector<METype> h_TG_pileuppTvseta, h_TG_assoc2hit, h_TG_looperhit, h_TG_misidhit, h_TG_pileuphit;
-  std::vector<METype> h_TG_assoc2layer, h_TG_looperlayer, h_TG_misidlayer, h_TG_pileuplayer, h_TG_assoc2pixellayer;
-  std::vector<METype> h_TG_looperpixellayer, h_TG_misidpixellayer, h_TG_pileuppixellayer, h_TG_reco3Dlayer, h_TG_assoc23Dlayer;
-  std::vector<METype> h_TG_looper3Dlayer, h_TG_misid3Dlayer, h_TG_pileup3Dlayer, h_TG_reco2pu, h_TG_assoc2pu;
-  std::vector<METype> h_TG_looperpu, h_TG_misidpu, h_TG_pileuppu, h_TG_assoc2phi, h_TG_looperphi;
-  std::vector<METype> h_TG_misidphi, h_TG_pileupphi, h_TG_assoc2dxy, h_TG_looperdxy, h_TG_misiddxy;
-  std::vector<METype> h_TG_pileupdxy, h_TG_assoc2dz, h_TG_looperdz, h_TG_misiddz, h_TG_pileupdz;
-  std::vector<METype> h_TG_assoc2vertpos, h_TG_loopervertpos, h_TG_pileupvertpos, h_TG_assoc2zpos, h_TG_looperzpos;
-  std::vector<METype> h_TG_pileupzpos, h_TG_assoc2dr, h_TG_looperdr, h_TG_pileupdr, h_TG_assoc2drj;
-  std::vector<METype> h_TG_looperdrj, h_TG_pileupdrj, h_TG_assoc2_simpvz, h_TG_looper_simpvz, h_TG_pileup_simpvz;
-  std::vector<METype> h_TG_assoc2chi2, h_TG_looperchi2, h_TG_misidchi2, h_TG_pileupchi2, h_TG_assoc2chi2prob;
-  std::vector<METype> h_TG_looperchi2prob, h_TG_misidchi2prob, h_TG_pileupchi2prob, h_TG_assoc2_seedingLayerSet, h_TG_looper_seedingLayerSet;
-  std::vector<METype> h_TG_pileup_seedingLayerSet, h_TG_reco_seedingLayerSet;
-  std::vector<METype> h_TG_assocFraction, h_TG_assocSharedHit, TG_nrec_vs_nsim, TG_assoc_chi2_vs_eta, TG_assoc_chi2prob_vs_eta;
-  std::vector<METype> TG_assoc_chi2_vs_pt, TG_assoc_chi2prob_vs_pt, TG_assoc_chi2_vs_drj, TG_assoc_chi2prob_vs_drj, TG_nrecHit_vs_nsimHit_rec2sim;
-
-  // TruthGraph: histograms are organized in the order they appear in MTVHistoProducerAlgoForTracker.cc
-  std::vector<METype> h_TG_assoc2dxypv, h_TG_looperdxypv, h_TG_misiddxypv, h_TG_pileupdxypv, h_TG_assoc2dzpv;
-  std::vector<METype> h_TG_looperdzpv, h_TG_misiddzpv, h_TG_pileupdzpv, h_TG_assoc2dxypvzoomed, h_TG_looperdxypvzoomed;
-  std::vector<METype> h_TG_misiddxypvzoomed, h_TG_pileupdxypvzoomed, h_TG_assoc2dzpvzoomed, h_TG_looperdzpvzoomed, h_TG_misiddzpvzoomed;
-  std::vector<METype> h_TG_pileupdzpvzoomed, h_TG_assoc2_dzpvcut, h_TG_pileup_dzpvcut;
-
-  // TruthGraph: histograms are organized in the order they appear in MTVHistoProducerAlgoForTracker.cc
-  std::vector<std::vector<METype>> h_TG_reco_mva, h_TG_assoc2_mva;
-  std::vector<std::vector<METype>> h_TG_reco_mvacut, h_TG_assoc_mvacut, h_TG_assoc2_mvacut, h_TG_simul2_mvacut;
-  std::vector<std::vector<METype>> h_TG_reco_mva_hp, h_TG_assoc2_mva_hp;
-  std::vector<std::vector<METype>> h_TG_reco_mvacut_hp, h_TG_assoc_mvacut_hp, h_TG_assoc2_mvacut_hp, h_TG_simul2_mvacut_hp;
-  std::vector<std::vector<METype>> h_TG_assoc2_mva_vs_pt, h_TG_fake_mva_vs_pt, h_TG_assoc2_mva_vs_pt_hp, h_TG_fake_mva_vs_pt_hp;
-  std::vector<std::vector<METype>> h_TG_assoc2_mva_vs_eta, h_TG_fake_mva_vs_eta, h_TG_assoc2_mva_vs_eta_hp, h_TG_fake_mva_vs_eta_hp;
-
   //1D
   std::vector<METype> h_tracks, h_fakes, h_hits, h_charge, h_algo, h_seedsFitFailed, h_seedsFitFailedFraction;
   std::vector<METype> h_recoeta, h_reco2eta, h_assoceta, h_assoc2eta, h_simuleta, h_loopereta, h_misideta, h_pileupeta;
@@ -196,6 +140,124 @@ struct MTVHistoProducerAlgoForTrackerHistograms {
   std::vector<METype> dxypull_vs_dxysim, dzpull_vs_dzsim;
   std::vector<METype> dxypull_vs_pt, ptpull_vs_pt, dzpull_vs_pt, phipull_vs_pt, thetapull_vs_pt;
   std::vector<METype> ptpull_vs_phi, phipull_vs_phi, thetapull_vs_phi;
+
+
+
+  // =============================== TRUTH GRAPH PLOTS ==================================
+
+  METype h_TG_ptSIM, h_TG_etaSIM, h_TG_phiSIM, h_TG_tracksSIM, h_TG_vertposSIM, h_TG_bunchxSIM;
+
+  //1D
+  std::vector<METype> h_TG_tracks, h_TG_fakes, h_TG_hits, h_TG_charge, h_TG_algo, h_TG_seedsFitFailed, h_TG_seedsFitFailedFraction;
+  std::vector<METype> h_TG_recoeta, h_TG_reco2eta, h_TG_assoceta, h_TG_assoc2eta, h_TG_simuleta, h_TG_loopereta, h_TG_misideta, h_TG_pileupeta;
+  std::vector<METype> h_TG_recopT, h_TG_reco2pT, h_TG_assocpT, h_TG_assoc2pT, h_TG_simulpT, h_TG_looperpT, h_TG_misidpT, h_TG_pileuppT;
+  std::vector<METype> h_TG_recopTvseta, h_TG_reco2pTvseta, h_TG_assocpTvseta, h_TG_assoc2pTvseta, h_TG_simulpTvseta, h_TG_looperpTvseta,
+      h_TG_misidpTvseta, h_TG_pileuppTvseta;
+  std::vector<METype> h_TG_recohit, h_TG_assochit, h_TG_assoc2hit, h_TG_simulhit, h_TG_looperhit, h_TG_misidhit, h_TG_pileuphit;
+  std::vector<METype> h_TG_recolayer, h_TG_assoclayer, h_TG_assoc2layer, h_TG_simullayer, h_TG_looperlayer, h_TG_misidlayer,
+      h_TG_pileuplayer;
+  std::vector<METype> h_TG_recopixellayer, h_TG_assocpixellayer, h_TG_assoc2pixellayer, h_TG_simulpixellayer, h_TG_looperpixellayer,
+      h_TG_misidpixellayer, h_TG_pileuppixellayer;
+  std::vector<METype> h_TG_reco3Dlayer, h_TG_assoc3Dlayer, h_TG_assoc23Dlayer, h_TG_simul3Dlayer, h_TG_looper3Dlayer, h_TG_misid3Dlayer,
+      h_TG_pileup3Dlayer;
+  std::vector<METype> h_TG_recopu, h_TG_reco2pu, h_TG_assocpu, h_TG_assoc2pu, h_TG_simulpu, h_TG_looperpu, h_TG_misidpu, h_TG_pileuppu;
+  std::vector<METype> h_TG_recophi, h_TG_assocphi, h_TG_assoc2phi, h_TG_simulphi, h_TG_looperphi, h_TG_misidphi, h_TG_pileupphi;
+  std::vector<METype> h_TG_recodxy, h_TG_assocdxy, h_TG_assoc2dxy, h_TG_simuldxy, h_TG_looperdxy, h_TG_misiddxy, h_TG_pileupdxy;
+  std::vector<METype> h_TG_recodz, h_TG_assocdz, h_TG_assoc2dz, h_TG_simuldz, h_TG_looperdz, h_TG_misiddz, h_TG_pileupdz;
+  std::vector<METype> h_TG_recodxypv, h_TG_assocdxypv, h_TG_assoc2dxypv, h_TG_simuldxypv, h_TG_looperdxypv, h_TG_misiddxypv,
+      h_TG_pileupdxypv;
+  std::vector<METype> h_TG_recodzpv, h_TG_assocdzpv, h_TG_assoc2dzpv, h_TG_simuldzpv, h_TG_looperdzpv, h_TG_misiddzpv, h_TG_pileupdzpv;
+  std::vector<METype> h_TG_recodxypvzoomed, h_TG_assocdxypvzoomed, h_TG_assoc2dxypvzoomed, h_TG_simuldxypvzoomed,
+      h_TG_looperdxypvzoomed, h_TG_misiddxypvzoomed, h_TG_pileupdxypvzoomed;
+  std::vector<METype> h_TG_recodzpvzoomed, h_TG_assocdzpvzoomed, h_TG_assoc2dzpvzoomed, h_TG_simuldzpvzoomed, h_TG_looperdzpvzoomed,
+      h_TG_misiddzpvzoomed, h_TG_pileupdzpvzoomed;
+
+  std::vector<METype> h_TG_recovertpos, h_TG_assocvertpos, h_TG_assoc2vertpos, h_TG_simulvertpos, h_TG_loopervertpos, h_TG_pileupvertpos;
+  std::vector<METype> h_TG_recozpos, h_TG_assoczpos, h_TG_assoc2zpos, h_TG_simulzpos, h_TG_looperzpos, h_TG_pileupzpos;
+  std::vector<METype> h_TG_assocdr, h_TG_assoc2dr, h_TG_simuldr, h_TG_recodr, h_TG_looperdr, h_TG_pileupdr;
+  std::vector<METype> h_TG_assocdrj, h_TG_assoc2drj, h_TG_simuldrj, h_TG_recodrj, h_TG_looperdrj, h_TG_pileupdrj;
+  std::vector<METype> h_TG_recochi2, h_TG_assoc2chi2, h_TG_looperchi2, h_TG_misidchi2, h_TG_pileupchi2;
+  std::vector<METype> h_TG_recochi2prob, h_TG_assoc2chi2prob, h_TG_looperchi2prob, h_TG_misidchi2prob, h_TG_pileupchi2prob;
+  std::vector<METype> h_TG_pt, h_TG_eta, h_TG_pullTheta, h_TG_pullPhi, h_TG_pullDxy, h_TG_pullDz, h_TG_pullQoverp;
+  std::vector<METype> h_TG_assoc2_itpu_eta, h_TG_assoc2_itpu_sig_eta, h_TG_assoc2eta_sig;
+  std::vector<METype> h_TG_assoc2_itpu_vertcount, h_TG_assoc2_itpu_sig_vertcount;
+  std::vector<METype> h_TG_assoc2_ootpu_eta, h_TG_assoc2_ootpu_vertcount;
+  std::vector<METype> h_TG_reco_ootpu_eta, h_TG_reco_ootpu_vertcount;
+  std::vector<METype> h_TG_con_eta, h_TG_con_vertcount, h_TG_con_zpos;
+
+  std::vector<METype> h_TG_reco_dzpvcut, h_TG_assoc_dzpvcut, h_TG_assoc2_dzpvcut, h_TG_simul_dzpvcut, h_TG_simul2_dzpvcut,
+      h_TG_pileup_dzpvcut;
+  std::vector<METype> h_TG_reco_dzpvsigcut, h_TG_assoc_dzpvsigcut, h_TG_assoc2_dzpvsigcut, h_TG_simul_dzpvsigcut,
+      h_TG_simul2_dzpvsigcut, h_TG_pileup_dzpvsigcut;
+
+  std::vector<METype> h_TG_reco_simpvz, h_TG_assoc_simpvz, h_TG_assoc2_simpvz, h_TG_simul_simpvz, h_TG_looper_simpvz, h_TG_pileup_simpvz;
+
+  std::vector<METype> h_TG_reco_seedingLayerSet, h_TG_assoc2_seedingLayerSet, h_TG_looper_seedingLayerSet,
+      h_TG_pileup_seedingLayerSet;
+
+  std::vector<std::vector<METype>> h_TG_reco_mva, h_TG_assoc2_mva;
+  std::vector<std::vector<METype>> h_TG_reco_mvacut, h_TG_assoc_mvacut, h_TG_assoc2_mvacut, h_TG_simul2_mvacut;
+  std::vector<std::vector<METype>> h_TG_reco_mva_hp, h_TG_assoc2_mva_hp;
+  std::vector<std::vector<METype>> h_TG_reco_mvacut_hp, h_TG_assoc_mvacut_hp, h_TG_assoc2_mvacut_hp, h_TG_simul2_mvacut_hp;
+
+  std::vector<std::vector<METype>> h_TG_assoc2_mva_vs_pt, h_TG_fake_mva_vs_pt, h_TG_assoc2_mva_vs_pt_hp, h_TG_fake_mva_vs_pt_hp;
+  std::vector<std::vector<METype>> h_TG_assoc2_mva_vs_eta, h_TG_fake_mva_vs_eta, h_TG_assoc2_mva_vs_eta_hp, h_TG_fake_mva_vs_eta_hp;
+
+  // dE/dx
+  // in the future these might become an array
+  std::vector<std::vector<METype>> h_TG_dedx_estim;
+  std::vector<std::vector<METype>> h_TG_dedx_nom;
+  std::vector<std::vector<METype>> h_TG_dedx_sat;
+
+  //2D
+  std::vector<METype> TG_nrec_vs_nsim;
+  std::vector<METype> TG_nrecHit_vs_nsimHit_sim2rec;
+  std::vector<METype> TG_nrecHit_vs_nsimHit_rec2sim;
+  std::vector<METype> h_TG_duplicates_oriAlgo_vs_oriAlgo;
+
+  //assoc hits
+  std::vector<METype> h_TG_assocFraction, h_TG_assocSharedHit;
+
+  //#hit vs eta: to be used with doProfileX
+  std::vector<METype> TG_nhits_vs_eta, TG_nPXBhits_vs_eta, TG_nPXFhits_vs_eta, TG_nPXLhits_vs_eta, TG_nTIBhits_vs_eta, TG_nTIDhits_vs_eta,
+      TG_nTOBhits_vs_eta, TG_nTEChits_vs_eta, TG_nSTRIPhits_vs_eta, TG_nLayersWithMeas_vs_eta, TG_nPXLlayersWithMeas_vs_eta,
+      TG_nSTRIPlayersWithMeas_vs_eta, TG_nSTRIPlayersWith1dMeas_vs_eta, TG_nSTRIPlayersWith2dMeas_vs_eta, TG_nMTDhits_vs_eta,
+      TG_nBTLhits_vs_eta, TG_nETLhits_vs_eta;
+
+  //---- second set of histograms (originally not used by the SeedGenerator)
+  //1D
+  std::vector<METype> h_TG_nchi2, h_TG_nchi2_prob, h_TG_losthits, h_TG_nmisslayers_inner, h_TG_nmisslayers_outer;
+
+  //2D
+  std::vector<METype> TG_chi2_vs_nhits, TG_etares_vs_eta;
+  std::vector<METype> h_TG_ptshifteta;
+  std::vector<METype> TG_dxyres_vs_phi, TG_dzres_vs_phi, TG_ptres_vs_phi, TG_chi2_vs_phi, TG_nhits_vs_phi, TG_phires_vs_phi;
+
+  //Profile2D
+  std::vector<METype> TG_ptmean_vs_eta_phi, TG_phimean_vs_eta_phi;
+
+  //assoc chi2
+  std::vector<METype> h_TG_assochi2, h_TG_assochi2_prob;
+
+  //chi2 and # lost hits vs eta: to be used with doProfileX
+  std::vector<METype> TG_chi2_vs_eta, TG_chi2_vs_pt, TG_chi2_vs_drj, TG_nlosthits_vs_eta;
+  std::vector<METype> TG_assoc_chi2_vs_eta, TG_assoc_chi2_vs_pt, TG_assoc_chi2_vs_drj, TG_assoc_chi2prob_vs_eta,
+      TG_assoc_chi2prob_vs_pt, TG_assoc_chi2prob_vs_drj;
+
+  //resolution of track params: to be used with fitslicesytool
+  std::vector<METype> TG_dxyres_vs_eta, TG_ptres_vs_eta, TG_dzres_vs_eta, TG_phires_vs_eta, TG_cotThetares_vs_eta;
+  std::vector<METype> TG_dxyres_vs_pt, TG_ptres_vs_pt, TG_dzres_vs_pt, TG_phires_vs_pt, TG_cotThetares_vs_pt;
+
+  //pulls of track params vs eta: to be used with fitslicesytool
+  std::vector<METype> TG_dxypull_vs_eta, TG_ptpull_vs_eta, TG_dzpull_vs_eta, TG_phipull_vs_eta, TG_thetapull_vs_eta;
+  std::vector<METype> TG_ptpull_vs_nhits, TG_dxypull_vs_nhits, TG_dzpull_vs_nhits;
+  std::vector<METype> TG_dxypull_vs_dxyerr, TG_dzpull_vs_dzerr, TG_ptpull_vs_pterr;
+  std::vector<METype> TG_dxypull_vs_dxysim, TG_dzpull_vs_dzsim;
+  std::vector<METype> TG_dxypull_vs_pt, TG_ptpull_vs_pt, TG_dzpull_vs_pt, TG_phipull_vs_pt, TG_thetapull_vs_pt;
+  std::vector<METype> TG_ptpull_vs_phi, TG_phipull_vs_phi, TG_thetapull_vs_phi;
+
+
+
 };
 
 class MTVHistoProducerAlgoForTracker {
@@ -213,7 +275,6 @@ public:
   void bookSimTrackHistos(DQMStore::IBooker& ibook, Histograms& histograms, bool doResolutionPlots);
   void bookSimTrackPVAssociationHistos(DQMStore::IBooker& ibook, Histograms& histograms);
   void bookRecoHistos(DQMStore::IBooker& ibook, Histograms& histograms, bool doResolutionPlots);
-  void bookTruthGraphHistos(DQMStore::IBooker& ibook, Histograms& histograms);
   void bookRecoPVAssociationHistos(DQMStore::IBooker& ibook, Histograms& histograms);
   void bookRecodEdxHistos(DQMStore::IBooker& ibook, Histograms& histograms);
   void bookSeedHistos(DQMStore::IBooker& ibook, Histograms& histograms);
@@ -238,16 +299,16 @@ public:
                                         //    int nSimLayers,
                                         //    int nSimPixelLayers,
                                         //    int nSimStripMonoAndStereoLayers,
-                                        //    const reco::Track* track,
+                                           const reco::Track* track,
                                            int numVertices,
                                            double dR,
                                            double dR_jet,
                                            const math::XYZPoint* pvPosition,
                                            const TrackingVertex::LorentzVector* simPVPosition,
-                                           const math::XYZPoint& bsPosition) const;
-                                        //    const std::vector<float>& mvas,
-                                        //    unsigned int selectsLoose,
-                                        //    unsigned int selectsHP) const;
+                                           const math::XYZPoint& bsPosition,
+                                           const std::vector<float>& mvas,
+                                           unsigned int selectsLoose,
+                                           unsigned int selectsHP) const;
 
   void fill_recoAssociated_simTrack_histos(const Histograms& histograms,
                                            int count,

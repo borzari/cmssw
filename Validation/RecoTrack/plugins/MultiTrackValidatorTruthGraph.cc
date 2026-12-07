@@ -397,8 +397,6 @@ void MultiTrackValidatorTruthGraph::bookHistograms(DQMStore::IBooker& ibook,
 
       const bool doResolutionPlots = doResolutionPlots_[www];
 
-      histoProducerAlgo_->bookTruthGraphHistos(ibook, histograms.histoProducerAlgo);
-
       if (doSimTrackPlots_) {
         histoProducerAlgo_->bookSimTrackHistos(ibook, histograms.histoProducerAlgo, doResolutionPlots);
         if (doPVAssociationPlots_)
@@ -1082,52 +1080,52 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
         // ##############################################
         // fill RecoAssociated SimTracks' histograms
         // ##############################################
-        // const reco::Track* matchedTrackPointer = nullptr;
-        // const reco::Track* matchedSecondTrackPointer = nullptr;
-        // unsigned int selectsLoose = mvaCollections.size();
-        // unsigned int selectsHP = mvaCollections.size();
+        const reco::Track* matchedTrackPointer = nullptr;
+        const reco::Track* matchedSecondTrackPointer = nullptr;
+        unsigned int selectsLoose = mvaCollections.size();
+        unsigned int selectsHP = mvaCollections.size();
 
-        // if (!matchedIndices.empty()) {
-        //   if (pureTracks > 0) {
-        //     matchedTrackPointer = &TGtracks[matchedIndices[0]];
-        //     if (pureTracks >= 2) {
-        //       matchedSecondTrackPointer = &TGtracks[matchedIndices[1]];
-        //     }
-        //     LogTrace("TrackValidator") << "TrackingParticle #" << st << " with pt=" << particle.momentum().pt()
-        //                                << " associated with quality:" << firstMatchedSharedEnergy << "\n";
+        if (!matchedIndices.empty()) {
+          if (pureTracks > 0) {
+            matchedTrackPointer = &TGtracks[matchedIndices[0]];
+            if (pureTracks >= 2) {
+              matchedSecondTrackPointer = &TGtracks[matchedIndices[1]];
+            }
+            LogTrace("TrackValidator") << "TrackingParticle #" << st << " with pt=" << particle.momentum().pt()
+                                       << " associated with quality:" << firstMatchedSharedEnergy << "\n";
 
-        //     if (doMVAPlots_) {
-        //       // for each MVA we need to take the value of the track
-        //       // with largest MVA value (for the cumulative histograms)
-        //       //
-        //       // also identify the first MVA that possibly selects any
-        //       // track matched to this TrackingParticle, separately
-        //       // for loose and highPurity qualities
-        //       for (size_t imva = 0; imva < mvaCollections.size(); ++imva) {
-        //         const auto& mva = *(mvaCollections[imva]);
-        //         const auto& qual = *(qualityMaskCollections[imva]);
+            if (doMVAPlots_) {
+              // for each MVA we need to take the value of the track
+              // with largest MVA value (for the cumulative histograms)
+              //
+              // also identify the first MVA that possibly selects any
+              // track matched to this TrackingParticle, separately
+              // for loose and highPurity qualities
+              for (size_t imva = 0; imva < mvaCollections.size(); ++imva) {
+                const auto& mva = *(mvaCollections[imva]);
+                const auto& qual = *(qualityMaskCollections[imva]);
 
-        //         auto iMatch = matchedIndices.begin();
-        //         float maxMva = mva[*iMatch];
-        //         for (; iMatch != matchedIndices.end(); ++iMatch) {
-        //           auto itrk = *iMatch;
-        //           maxMva = std::max(maxMva, mva[itrk]);
+                auto iMatch = matchedIndices.begin();
+                float maxMva = mva[*iMatch];
+                for (; iMatch != matchedIndices.end(); ++iMatch) {
+                  auto itrk = *iMatch;
+                  maxMva = std::max(maxMva, mva[itrk]);
 
-        //           if (selectsLoose >= imva && trackSelected(qual[itrk], reco::TrackBase::loose))
-        //             selectsLoose = imva;
-        //           if (selectsHP >= imva && trackSelected(qual[itrk], reco::TrackBase::highPurity))
-        //             selectsHP = imva;
-        //         }
-        //         mvaValues.push_back(maxMva);
-        //       }
-        //     }
-        //   }
-        // } else {
-        //   LogTrace("TrackValidator") << "TrackingParticle #" << st << " with pt,eta,phi: " << particle.momentum().pt()
-        //                              << " , " << particle.momentum().eta() << " , " << particle.momentum().phi() << " , "
-        //                              << " NOT associated to any reco::Track"
-        //                              << "\n";
-        // }
+                  if (selectsLoose >= imva && trackSelected(qual[itrk], reco::TrackBase::loose))
+                    selectsLoose = imva;
+                  if (selectsHP >= imva && trackSelected(qual[itrk], reco::TrackBase::highPurity))
+                    selectsHP = imva;
+                }
+                mvaValues.push_back(maxMva);
+              }
+            }
+          }
+        } else {
+          LogTrace("TrackValidator") << "TrackingParticle #" << st << " with pt,eta,phi: " << particle.momentum().pt()
+                                     << " , " << particle.momentum().eta() << " , " << particle.momentum().phi() << " , "
+                                     << " NOT associated to any reco::Track"
+                                     << "\n";
+        }
 
         // int nSimHits = tp.numberOfTrackerHits();
         // int nSimLayers = nLayers_tPCeff[tpr];
@@ -1143,32 +1141,32 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
                                                                   // nSimLayers,
                                                                   // nSimPixelLayers,
                                                                   // nSimStripMonoAndStereoLayers,
-                                                                  // matchedTrackPointer,
+                                                                  matchedTrackPointer,
                                                                   puinfo.getPU_NumInteractions(),
                                                                   dR,
                                                                   dR_jet,
                                                                   thePVposition,
                                                                   theSimPVPosition,
-                                                                  bs.position());
-                                                                  // mvaValues,
-                                                                  // selectsLoose,
-                                                                  // selectsHP);
+                                                                  bs.position(),
+                                                                  mvaValues,
+                                                                  selectsLoose,
+                                                                  selectsHP);
 
-        // mvaValues.clear();
+        mvaValues.clear();
 
-        // if (matchedTrackPointer && matchedSecondTrackPointer) {
-        //   histoProducerAlgo_->fill_duplicate_histos(
-        //       histograms.histoProducerAlgo, w, *matchedTrackPointer, *matchedSecondTrackPointer);
-        // }
+        if (matchedTrackPointer && matchedSecondTrackPointer) {
+          histoProducerAlgo_->fill_duplicate_histos(
+              histograms.histoProducerAlgo, w, *matchedTrackPointer, *matchedSecondTrackPointer);
+        }
 
-        // if (doSummaryPlots_) {
-        //   if (dRtgpSelector(particle, TGhitIndex)) {
-        //     histograms.h_TG_simul_coll[ww]->Fill(www);
-        //     if (matchedTrackPointer) {
-        //       histograms.h_TG_assoc_coll[ww]->Fill(www);
-        //     }
-        //   }
-        // }
+        if (doSummaryPlots_) {
+          if (dRtgpSelector(particle, TGhitIndex)) {
+            histograms.h_TG_simul_coll[ww]->Fill(www);
+            if (matchedTrackPointer) {
+              histograms.h_TG_assoc_coll[ww]->Fill(www);
+            }
+          }
+        }
       }
 
       //loop over already-selected TPs for tracking efficiency
@@ -1426,12 +1424,31 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
                                                           mvaValues,
                                                           selectsLoose,
                                                           selectsHP);
-        mvaValues.clear();
+        // mvaValues.clear();
 
         bool isTGMatched(false);
+        bool isTGSigMatched(false);
+        bool isTGChargeMatched(true);
+
+        unsigned int TGnumAssocRecoTracks = 0; 
+        std::vector<uint32_t> matchedIndices;
+        [[maybe_unused]] float firstMatchedSharedEnergy = 0.f;
+        unsigned int nTGHits = 0;
+
         if (i < TGrecoToTruth.size()){
-          if (!TGrecoToTruth[i].empty() && fromParticle(TGrecoToTruth[i].front().sharedEnergy(), *track)) {
-            isTGMatched = true;
+          for (auto const& match : TGrecoToTruth[i]) {
+
+            if (fromParticle(match.sharedEnergy(), *track)) {
+              const truth::Particle particle(&TGgraph, match.index());
+              isTGMatched = true;
+              if (particle.isSignal()) isTGSigMatched = true;
+              if (particle.charge() == 0) isTGChargeMatched = false;
+              nTGHits = TGhitIndex.directHits(truth::HitChannel::Tracker, match.index()).size();
+              if (matchedIndices.empty())
+                firstMatchedSharedEnergy = match.sharedEnergy();
+              matchedIndices.push_back(match.index());
+              ++TGnumAssocRecoTracks;
+            }
           }
         }
 
@@ -1443,12 +1460,12 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
                                                                      thePVposition,
                                                                      theSimPVPosition,
                                                                      isTGMatched,
-                                                                     isSigSimMatched,
-                                                                     isChargeMatched,
-                                                                     numAssocRecoTracks,
+                                                                     isTGSigMatched,
+                                                                     isTGChargeMatched,
+                                                                     TGnumAssocRecoTracks,
                                                                      puinfo.getPU_NumInteractions(),
-                                                                     nSimHits,
-                                                                     sharedFraction,
+                                                                     nTGHits,
+                                                                     firstMatchedSharedEnergy,
                                                                      dR,
                                                                      dR_jet,
                                                                      mvaValues,
@@ -1465,6 +1482,19 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
             }
             if (!isSigSimMatched) {
               histograms.h_pileup_coll[ww]->Fill(www);
+            }
+          }
+        }
+
+        if (doSummaryPlots_) {
+          histograms.h_TG_reco_coll[ww]->Fill(www);
+          if (isTGMatched) {
+            histograms.h_TG_assoc2_coll[ww]->Fill(www);
+            if (TGnumAssocRecoTracks > 1) {
+              histograms.h_TG_looper_coll[ww]->Fill(www);
+            }
+            if (!isTGSigMatched) {
+              histograms.h_TG_pileup_coll[ww]->Fill(www);
             }
           }
         }
