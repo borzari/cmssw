@@ -1480,7 +1480,12 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
                 if (matchedIndices.empty())
                   firstMatchedSharedEnergy = match.sharedEnergy() / (track->numberOfValidHits());
                 matchedIndices.push_back(match.index());
-                TGnumAssocRecoTracks = TGtruthToReco[match.index()].size();
+                // To check that the matched particle has more than one matched track for dup rate
+                for (auto const& matchPart : TGtruthToReco[match.index()]) {
+                  if (fromParticle(matchPart.sharedEnergy(), TGtracks[matchPart.index()])) {
+                    ++TGnumAssocRecoTracks;
+                  }
+                }
               }
               if (isTGMatched && particle.isSignal()) isTGSigMatched = true;
             }
