@@ -412,6 +412,13 @@ public:
                                          const reco::Track& track,
                                          const math::XYZPoint& bsPosition) const;
 
+  void fill_truthGraph_ResoAndPull_recoTrack_histos(const Histograms& histograms,
+                                                    int count,
+                                                    const truth::Particle& particle,
+                                                    int chargeTP,
+                                                    const reco::Track& track,
+                                                    const math::XYZPoint& bsPosition) const;
+
   void fill_seed_histos(const Histograms& histograms, int count, int seedsFitFailed, int seedsTotal) const;
 
 private:

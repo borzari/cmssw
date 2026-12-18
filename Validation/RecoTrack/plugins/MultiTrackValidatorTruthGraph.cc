@@ -1572,6 +1572,11 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
 
           histoProducerAlgo_->fill_ResoAndPull_recoTrack_histos(
               histograms.histoProducerAlgo, w, momentumTP, vertexTP, chargeTP, *track, bs.position());
+
+          const truth::Particle particle(&TGgraph, matchedIndices[0]);
+          int chargeTGP = particle.charge();
+          histoProducerAlgo_->fill_truthGraph_ResoAndPull_recoTrack_histos(
+            histograms.histoProducerAlgo, w, particle, chargeTGP, *track, bs.position());
         }
 
         //TO BE FIXED

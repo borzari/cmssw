@@ -4110,6 +4110,198 @@ void MTVHistoProducerAlgoForTracker::fill_trackBased_histos(const Histograms& hi
     histograms.nrec_vs_nsim[count]->Fill(numSimTracksSelected, numRecoTracksSelected);
 }
 
+void MTVHistoProducerAlgoForTracker::fill_truthGraph_ResoAndPull_recoTrack_histos(const Histograms& histograms,
+                                                                       int count,
+                                                                       const truth::Particle& particle,
+                                                                       int chargeTGP,
+                                                                       const reco::Track& track,
+                                                                       const math::XYZPoint& bsPosition) const {
+  if (trackFromSeedFitFailed(track))
+    return;
+
+  // evaluation of TP parameters
+  double qoverpSim = chargeTGP / sqrt(particle.momentum().x() * particle.momentum().x() + particle.momentum().y() * particle.momentum().y() +
+                                     particle.momentum().z() * particle.momentum().z());
+  double lambdaSim = M_PI / 2 - particle.momentum().theta();
+  double phiSim = particle.momentum().phi();
+  double dxySim = 0.0;
+  double dzSim = 0.0;
+
+  auto const production = particle.productionVertices();
+  if (!production.empty()){
+    auto const& vertex = production.front().position();
+    dxySim = TrackingParticleIP::dxy(vertex, particle.momentum(), bsPosition);
+    dzSim = TrackingParticleIP::dz(vertex, particle.momentum(), bsPosition);
+  }
+
+  //  reco::Track::ParameterVector rParameters = track.parameters(); // UNUSED
+
+  double qoverpRec(0);
+  double qoverpErrorRec(0);
+  double ptRec(0);
+  double ptErrorRec(0);
+  double lambdaRec(0);
+  double lambdaErrorRec(0);
+  double phiRec(0);
+  double phiErrorRec(0);
+
+  /* TO BE FIXED LATER  -----------
+  //loop to decide whether to take gsfTrack (utilisation of mode-function) or common track
+  const GsfTrack* gsfTrack(0);
+  if(useGsf){
+    gsfTrack = dynamic_cast<const GsfTrack*>(&(*track));
+    if (gsfTrack==0) edm::LogInfo("TrackValidator") << "Trying to access mode for a non-GsfTrack";
+  }
+
+  if (gsfTrack) {
+    // get values from mode
+    getRecoMomentum(*gsfTrack, ptRec, ptErrorRec, qoverpRec, qoverpErrorRec,
+		    lambdaRec,lambdaErrorRec, phiRec, phiErrorRec);
+  }
+
+  else {
+    // get values from track (without mode)
+    getRecoMomentum(*track, ptRec, ptErrorRec, qoverpRec, qoverpErrorRec,
+		    lambdaRec,lambdaErrorRec, phiRec, phiErrorRec);
+  }
+  */
+  getRecoMomentum(track, ptRec, ptErrorRec, qoverpRec, qoverpErrorRec, lambdaRec, lambdaErrorRec, phiRec, phiErrorRec);
+  // -------------
+
+  double ptError = ptErrorRec;
+  double ptres = ptRec - particle.momentum().pt();
+  double etares = track.eta() - particle.momentum().eta();
+
+  double dxyRec = track.dxy(bsPosition);
+  double dzRec = track.dz(bsPosition);
+
+  const auto phiRes = phiRec - phiSim;
+  const auto dxyRes = dxyRec - dxySim;
+  const auto dzRes = dzRec - dzSim;
+  const auto cotThetaRes = 1 / tan(M_PI * 0.5 - lambdaRec) - 1 / tan(M_PI * 0.5 - lambdaSim);
+
+  // eta residue; pt, k, theta, phi, dxy, dz pulls
+  double qoverpPull = (qoverpRec - qoverpSim) / qoverpErrorRec;
+  double thetaPull = (lambdaRec - lambdaSim) / lambdaErrorRec;
+  double phiPull = phiRes / phiErrorRec;
+  double dxyPull = dxyRes / track.dxyError();
+  double dzPull = dzRes / track.dzError();
+
+#ifdef EDM_ML_DEBUG
+  double contrib_Qoverp = ((qoverpRec - qoverpSim) / qoverpErrorRec) * ((qoverpRec - qoverpSim) / qoverpErrorRec) / 5;
+  double contrib_dxy = ((dxyRec - dxySim) / track.dxyError()) * ((dxyRec - dxySim) / track.dxyError()) / 5;
+  double contrib_dz = ((dzRec - dzSim) / track.dzError()) * ((dzRec - dzSim) / track.dzError()) / 5;
+  double contrib_theta = ((lambdaRec - lambdaSim) / lambdaErrorRec) * ((lambdaRec - lambdaSim) / lambdaErrorRec) / 5;
+  double contrib_phi = ((phiRec - phiSim) / phiErrorRec) * ((phiRec - phiSim) / phiErrorRec) / 5;
+
+  LogTrace("TrackValidatorTEST")
+      //<< "assocChi2=" << tp.begin()->second << "\n"
+      << ""
+      << "\n"
+      << "ptREC=" << ptRec << "\n"
+      << "etaREC=" << track.eta() << "\n"
+      << "qoverpREC=" << qoverpRec << "\n"
+      << "dxyREC=" << dxyRec << "\n"
+      << "dzREC=" << dzRec << "\n"
+      << "thetaREC=" << track.theta() << "\n"
+      << "phiREC=" << phiRec << "\n"
+      << ""
+      << "\n"
+      << "qoverpError()=" << qoverpErrorRec << "\n"
+      << "dxyError()=" << track.dxyError() << "\n"
+      << "dzError()=" << track.dzError() << "\n"
+      << "thetaError()=" << lambdaErrorRec << "\n"
+      << "phiError()=" << phiErrorRec << "\n"
+      << ""
+      << "\n"
+      << "ptSIM=" << particle.momentum().pt() << "\n"
+      << "etaSIM=" << particle.momentum().eta() << "\n"
+      << "qoverpSIM=" << qoverpSim << "\n"
+      << "dxySIM=" << dxySim << "\n"
+      << "dzSIM=" << dzSim << "\n"
+      << "thetaSIM=" << M_PI / 2 - lambdaSim << "\n"
+      << "phiSIM=" << phiSim << "\n"
+      << ""
+      << "\n"
+      << "contrib_Qoverp=" << contrib_Qoverp << "\n"
+      << "contrib_dxy=" << contrib_dxy << "\n"
+      << "contrib_dz=" << contrib_dz << "\n"
+      << "contrib_theta=" << contrib_theta << "\n"
+      << "contrib_phi=" << contrib_phi << "\n"
+      << ""
+      << "\n"
+      << "chi2PULL=" << contrib_Qoverp + contrib_dxy + contrib_dz + contrib_theta + contrib_phi << "\n";
+#endif
+
+  histograms.h_TG_pullQoverp[count]->Fill(qoverpPull);
+  histograms.h_TG_pullTheta[count]->Fill(thetaPull);
+  histograms.h_TG_pullPhi[count]->Fill(phiPull);
+  histograms.h_TG_pullDxy[count]->Fill(dxyPull);
+  histograms.h_TG_pullDz[count]->Fill(dzPull);
+
+  const auto etaSim = getEta(particle.momentum().eta());
+  const auto ptSim = getPt(particle.momentum().pt());
+
+  histograms.h_TG_pt[count]->Fill(ptres / ptError);
+  histograms.h_TG_eta[count]->Fill(etares);
+  //histograms.etares_vs_eta[count]->Fill(getEta(track.eta()),etares);
+  histograms.TG_etares_vs_eta[count]->Fill(etaSim, etares);
+
+  //resolution of track params: fill 2D histos
+  histograms.TG_dxyres_vs_eta[count]->Fill(etaSim, dxyRes);
+  histograms.TG_ptres_vs_eta[count]->Fill(etaSim, ptres / ptRec);
+  histograms.TG_dzres_vs_eta[count]->Fill(etaSim, dzRes);
+  histograms.TG_phires_vs_eta[count]->Fill(etaSim, phiRes);
+  histograms.TG_cotThetares_vs_eta[count]->Fill(etaSim, cotThetaRes);
+
+  //same as before but vs pT
+  histograms.TG_dxyres_vs_pt[count]->Fill(ptSim, dxyRes);
+  histograms.TG_ptres_vs_pt[count]->Fill(ptSim, ptres / ptRec);
+  histograms.TG_dzres_vs_pt[count]->Fill(ptSim, dzRes);
+  histograms.TG_phires_vs_pt[count]->Fill(ptSim, phiRes);
+  histograms.TG_cotThetares_vs_pt[count]->Fill(ptSim, cotThetaRes);
+
+  //pulls of track params vs eta: fill 2D histos
+  histograms.TG_dxypull_vs_eta[count]->Fill(etaSim, dxyPull);
+  histograms.TG_ptpull_vs_eta[count]->Fill(etaSim, ptres / ptError);
+  histograms.TG_dzpull_vs_eta[count]->Fill(etaSim, dzPull);
+  histograms.TG_phipull_vs_eta[count]->Fill(etaSim, phiPull);
+  if (doDetailedPullPlots) {
+    const auto nValidHits = track.numberOfValidHits();
+    histograms.TG_ptpull_vs_nhits[count]->Fill(nValidHits, ptres / ptError);
+    histograms.TG_dxypull_vs_nhits[count]->Fill(nValidHits, dxyPull);
+    histograms.TG_dzpull_vs_nhits[count]->Fill(nValidHits, dzPull);
+    histograms.TG_dxypull_vs_dxyerr[count]->Fill(track.dxyError(), dxyPull);
+    histograms.TG_dzpull_vs_dzerr[count]->Fill(track.dzError(), dzPull);
+    histograms.TG_ptpull_vs_pterr[count]->Fill(ptRec > 0. ? ptError / ptRec : 0., ptres / ptError);
+    histograms.TG_dxypull_vs_dxysim[count]->Fill(dxySim, dxyPull);
+    histograms.TG_dzpull_vs_dzsim[count]->Fill(dzSim, dzPull);
+  }
+  histograms.TG_thetapull_vs_eta[count]->Fill(etaSim, thetaPull);
+
+  //pulls of track params vs pt: fill 2D histos
+  histograms.TG_dxypull_vs_pt[count]->Fill(ptSim, dxyPull);
+  histograms.TG_ptpull_vs_pt[count]->Fill(ptSim, ptres / ptError);
+  histograms.TG_dzpull_vs_pt[count]->Fill(ptSim, dzPull);
+  histograms.TG_phipull_vs_pt[count]->Fill(ptSim, phiPull);
+  histograms.TG_thetapull_vs_pt[count]->Fill(ptSim, thetaPull);
+
+  //plots vs phi
+  histograms.TG_nhits_vs_phi[count]->Fill(phiRec, track.numberOfValidHits());
+  histograms.TG_chi2_vs_phi[count]->Fill(phiRec, track.normalizedChi2());
+  histograms.TG_ptmean_vs_eta_phi[count]->Fill(phiRec, getEta(track.eta()), ptRec);
+  histograms.TG_phimean_vs_eta_phi[count]->Fill(phiRec, getEta(track.eta()), phiRec);
+
+  histograms.TG_dxyres_vs_phi[count]->Fill(phiSim, dxyRes);
+  histograms.TG_ptres_vs_phi[count]->Fill(phiSim, ptres / ptRec);
+  histograms.TG_dzres_vs_phi[count]->Fill(phiSim, dzRes);
+  histograms.TG_phires_vs_phi[count]->Fill(phiSim, phiRes);
+
+  histograms.TG_ptpull_vs_phi[count]->Fill(phiSim, ptres / ptError);
+  histograms.TG_phipull_vs_phi[count]->Fill(phiSim, phiPull);
+  histograms.TG_thetapull_vs_phi[count]->Fill(phiSim, thetaPull);
+}
+
 void MTVHistoProducerAlgoForTracker::fill_ResoAndPull_recoTrack_histos(const Histograms& histograms,
                                                                        int count,
                                                                        const TrackingParticle::Vector& momentumTP,
