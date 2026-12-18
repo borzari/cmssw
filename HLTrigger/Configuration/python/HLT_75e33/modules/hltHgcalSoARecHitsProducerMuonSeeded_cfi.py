@@ -2,6 +2,7 @@ import FWCore.ParameterSet.Config as cms
 from ..psets.HGCAL_reco_constants_cfi import HGCAL_reco_constants as HGCAL_reco_constants
 
 hltHgcalSoARecHitsProducerMuonSeeded = cms.EDProducer("HGCalSoARecHitsProducer@alpaka",
+    ticlGeom = cms.ESInputTag('', 'hlt'),
     alpaka = cms.untracked.PSet(
         backend = cms.untracked.string('')
     ),
@@ -15,5 +16,4 @@ hltHgcalSoARecHitsProducerMuonSeeded = cms.EDProducer("HGCalSoARecHitsProducer@a
     recHits = cms.InputTag("hltHGCalRecHitMuonSeeded","HGCEERecHits"),
     thicknessCorrection = cms.vfloat(HGCAL_reco_constants.thicknessCorrection.value()),
     noiseMip = HGCAL_reco_constants.noiseMip,
-    sciThicknessCorrection = HGCAL_reco_constants.sciThicknessCorrection,
 )
