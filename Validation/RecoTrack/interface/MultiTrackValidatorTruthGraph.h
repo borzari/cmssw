@@ -172,6 +172,7 @@ private:
   CosmicTrackingParticleSelector cosmictpSelector;
   TrackingParticleSelector dRtpSelector;
   std::unique_ptr<RecoTrackSelectorBase> dRTrackSelector;
+  std::unique_ptr<RecoTrackSelectorBase> dRTGTrackSelector;
   TruthGraphParticleSelector tgpSelector;
   TruthGraphParticleSelector dRtgpSelector;
 

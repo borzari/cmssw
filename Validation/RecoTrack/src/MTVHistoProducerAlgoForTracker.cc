@@ -278,6 +278,9 @@ MTVHistoProducerAlgoForTracker::MTVHistoProducerAlgoForTracker(const edm::Parame
   auto initTrackSelector = [&](auto& sel, auto& name) {
     sel = makeRecoTrackSelectorFromTPSelectorParameters(pset.getParameter<ParameterSet>(name));
   };
+  auto initTrackTGSelector = [&](auto& sel, auto& name) {
+    sel = makeRecoTrackSelectorFromTGPSelectorParameters(pset.getParameter<ParameterSet>(name));
+  };
   auto initGPselector = [&](auto& sel, auto& name) {
     sel = std::make_unique<GenParticleCustomSelector>(
         ParameterAdapter<GenParticleCustomSelector>::make(pset.getParameter<ParameterSet>(name)));
@@ -300,6 +303,10 @@ MTVHistoProducerAlgoForTracker::MTVHistoProducerAlgoForTracker(const edm::Parame
   initTrackSelector(trackSelectorVsEta, "TpSelectorForEfficiencyVsEta");
   initTrackSelector(trackSelectorVsPhi, "TpSelectorForEfficiencyVsPhi");
   initTrackSelector(trackSelectorVsPt, "TpSelectorForEfficiencyVsPt");
+
+  initTrackTGSelector(trackSelectorTGVsEta, "TGpSelectorForEfficiencyVsEta");
+  initTrackTGSelector(trackSelectorTGVsPhi, "TGpSelectorForEfficiencyVsPhi");
+  initTrackTGSelector(trackSelectorTGVsPt, "TGpSelectorForEfficiencyVsPt");
 
   initGPselector(generalGpSelector, "generalGpSelector");
   initGPselector(GpSelectorForEfficiencyVsEta, "GpSelectorForEfficiencyVsEta");
@@ -389,6 +396,33 @@ std::unique_ptr<RecoTrackSelectorBase> MTVHistoProducerAlgoForTracker::makeRecoT
   psetTrack.eraseSimpleParameter("intimeOnly");
   psetTrack.eraseSimpleParameter("chargedOnly");
   psetTrack.eraseSimpleParameter("stableOnly");
+  psetTrack.addParameter("maxChi2", 1e10);
+  psetTrack.addParameter("minHit", 0);
+  psetTrack.addParameter("minPixelHit", 0);
+  psetTrack.addParameter("maxPixelHit", 99);
+  psetTrack.addParameter("minLayer", 0);
+  psetTrack.addParameter("min3DLayer", 0);
+  psetTrack.addParameter("quality", std::vector<std::string>{});
+  psetTrack.addParameter("algorithm", std::vector<std::string>{});
+  psetTrack.addParameter("originalAlgorithm", std::vector<std::string>{});
+  psetTrack.addParameter("algorithmMaskContains", std::vector<std::string>{});
+  psetTrack.addParameter("invertRapidityCut", false);
+  psetTrack.addParameter("minPhi", -3.2);
+  psetTrack.addParameter("maxPhi", 3.2);
+  psetTrack.addParameter("passThrough", false);
+  return std::make_unique<RecoTrackSelectorBase>(psetTrack);
+}
+
+std::unique_ptr<RecoTrackSelectorBase> MTVHistoProducerAlgoForTracker::makeRecoTrackSelectorFromTGPSelectorParameters(
+    const edm::ParameterSet& pset) {
+  edm::ParameterSet psetTrack;
+  psetTrack.copyForModify(pset);
+  psetTrack.eraseSimpleParameter("minHit");
+  psetTrack.eraseSimpleParameter("signalOnly");
+  psetTrack.eraseSimpleParameter("intimeOnly");
+  psetTrack.eraseSimpleParameter("chargedOnly");
+  psetTrack.eraseSimpleParameter("stableOnly");
+  psetTrack.eraseSimpleParameter("hasSimOnly");
   psetTrack.addParameter("maxChi2", 1e10);
   psetTrack.addParameter("minHit", 0);
   psetTrack.addParameter("minPixelHit", 0);
@@ -696,14 +730,14 @@ void MTVHistoProducerAlgoForTracker::bookSimTrackHistos(DQMStore::IBooker& ibook
     histograms.h_TG_assoc_simpvz.push_back(ibook.book1D(
         "TG_num_assoc(simToReco)_simpvz", "(TG) N of associated tracks (simToReco) vs. sim PV z", nintPVz, minPVz, maxPVz));
 
-    histograms.nrecHit_vs_nsimHit_sim2rec.push_back(doResolutionPlots ? ibook.book2D("TG_nrecHit_vs_nsimHit_sim2rec",
-                                                                                     "(TG) nrecHit vs nsimHit (Sim2RecAssoc)",
-                                                                                     nintHit,
-                                                                                     minHit,
-                                                                                     maxHit,
-                                                                                     nintHit,
-                                                                                     minHit,
-                                                                                     maxHit)
+    histograms.TG_nrecHit_vs_nsimHit_sim2rec.push_back(doResolutionPlots ? ibook.book2D("TG_nrecHit_vs_nsimHit_sim2rec",
+                                                                                        "(TG) nrecHit vs nsimHit (Sim2RecAssoc)",
+                                                                                        nintHit,
+                                                                                        minHit,
+                                                                                        maxHit,
+                                                                                        nintHit,
+                                                                                        minHit,
+                                                                                        maxHit)
                                                                       : nullptr);
 
     // TODO: use the dynamic track algo priority order also here
@@ -3433,6 +3467,13 @@ void MTVHistoProducerAlgoForTracker::fill_duplicate_histos(const Histograms& his
   histograms.h_duplicates_oriAlgo_vs_oriAlgo[count]->Fill(track1.originalAlgo(), track2.originalAlgo());
 }
 
+void MTVHistoProducerAlgoForTracker::fill_truthGraph_duplicate_histos(const Histograms& histograms,
+                                                                      int count,
+                                                                      const reco::Track& track1,
+                                                                      const reco::Track& track2) const {
+  histograms.h_TG_duplicates_oriAlgo_vs_oriAlgo[count]->Fill(track1.originalAlgo(), track2.originalAlgo());
+}
+
 void MTVHistoProducerAlgoForTracker::fill_simTrackBased_histos(const Histograms& histograms, int numSimTracks) const {
   histograms.h_tracksSIM->Fill(numSimTracks);
 }
@@ -3476,6 +3517,7 @@ void MTVHistoProducerAlgoForTracker::fill_generic_truthGraph_recoTrack_histos(co
                                                                               unsigned int selectsLoose,
                                                                               unsigned int selectsHP) const {
   //Fill track algo histogram
+  histograms.h_TG_algo[count]->Fill(track.algo());
   int sharedHits = sharedFraction * track.numberOfValidHits();
 
   //Compute fake rate vs eta
@@ -4098,6 +4140,64 @@ void MTVHistoProducerAlgoForTracker::fill_simAssociated_recoTrack_histos(const H
   histograms.nlosthits_vs_eta[count]->Fill(eta, track.numberOfLostHits());
 }
 
+void MTVHistoProducerAlgoForTracker::fill_truthGraph_simAssociated_recoTrack_histos(const Histograms& histograms,
+                                                                                   int count,
+                                                                                   const reco::Track& track) const {
+  //nchi2 and hits global distributions
+  histograms.h_TG_hits[count]->Fill(track.numberOfValidHits());
+  histograms.h_TG_losthits[count]->Fill(track.numberOfLostHits());
+  histograms.h_TG_nmisslayers_inner[count]->Fill(
+      track.hitPattern().numberOfLostHits(reco::HitPattern::MISSING_INNER_HITS));
+  histograms.h_TG_nmisslayers_outer[count]->Fill(
+      track.hitPattern().numberOfLostHits(reco::HitPattern::MISSING_OUTER_HITS));
+  if (trackFromSeedFitFailed(track))
+    return;
+
+  histograms.h_TG_nchi2[count]->Fill(track.normalizedChi2());
+  histograms.h_TG_nchi2_prob[count]->Fill(TMath::Prob(track.chi2(), (int)track.ndof()));
+  histograms.TG_chi2_vs_nhits[count]->Fill(track.numberOfValidHits(), track.normalizedChi2());
+  histograms.h_TG_charge[count]->Fill(track.charge());
+
+  //chi2 and #hit vs eta: fill 2D histos
+  const auto eta = getEta(track.eta());
+  histograms.TG_chi2_vs_eta[count]->Fill(eta, track.normalizedChi2());
+  histograms.TG_nhits_vs_eta[count]->Fill(eta, track.numberOfValidHits());
+  const auto pt = getPt(sqrt(track.momentum().perp2()));
+  histograms.TG_chi2_vs_pt[count]->Fill(pt, track.normalizedChi2());
+  const auto pxbHits = track.hitPattern().numberOfValidPixelBarrelHits();
+  const auto pxfHits = track.hitPattern().numberOfValidPixelEndcapHits();
+  const auto tibHits = track.hitPattern().numberOfValidStripTIBHits();
+  const auto tidHits = track.hitPattern().numberOfValidStripTIDHits();
+  const auto tobHits = track.hitPattern().numberOfValidStripTOBHits();
+  const auto tecHits = track.hitPattern().numberOfValidStripTECHits();
+  histograms.TG_nPXBhits_vs_eta[count]->Fill(eta, pxbHits);
+  histograms.TG_nPXFhits_vs_eta[count]->Fill(eta, pxfHits);
+  histograms.TG_nPXLhits_vs_eta[count]->Fill(eta, pxbHits + pxfHits);
+  histograms.TG_nTIBhits_vs_eta[count]->Fill(eta, tibHits);
+  histograms.TG_nTIDhits_vs_eta[count]->Fill(eta, tidHits);
+  histograms.TG_nTOBhits_vs_eta[count]->Fill(eta, tobHits);
+  histograms.TG_nTEChits_vs_eta[count]->Fill(eta, tecHits);
+  histograms.TG_nSTRIPhits_vs_eta[count]->Fill(eta, tibHits + tidHits + tobHits + tecHits);
+  histograms.TG_nLayersWithMeas_vs_eta[count]->Fill(eta, track.hitPattern().trackerLayersWithMeasurement());
+  histograms.TG_nPXLlayersWithMeas_vs_eta[count]->Fill(eta, track.hitPattern().pixelLayersWithMeasurement());
+  if (doMTDPlots_) {
+    //  const auto mtdHits = track.hitPattern().numberOfValidTimingHits();
+    const auto btlHits = track.hitPattern().numberOfValidTimingBTLHits();
+    const auto etlHits = track.hitPattern().numberOfValidTimingETLHits();
+    histograms.TG_nMTDhits_vs_eta[count]->Fill(eta, btlHits + etlHits);
+    histograms.TG_nBTLhits_vs_eta[count]->Fill(eta, btlHits);
+    histograms.TG_nETLhits_vs_eta[count]->Fill(eta, etlHits);
+  }
+  int LayersAll = track.hitPattern().stripLayersWithMeasurement();
+  int Layers2D = track.hitPattern().numberOfValidStripLayersWithMonoAndStereo();
+  int Layers1D = LayersAll - Layers2D;
+  histograms.TG_nSTRIPlayersWithMeas_vs_eta[count]->Fill(eta, LayersAll);
+  histograms.TG_nSTRIPlayersWith1dMeas_vs_eta[count]->Fill(eta, Layers1D);
+  histograms.TG_nSTRIPlayersWith2dMeas_vs_eta[count]->Fill(eta, Layers2D);
+
+  histograms.TG_nlosthits_vs_eta[count]->Fill(eta, track.numberOfLostHits());
+}
+
 void MTVHistoProducerAlgoForTracker::fill_trackBased_histos(const Histograms& histograms,
                                                             int count,
                                                             int assTracks,
@@ -4108,6 +4208,18 @@ void MTVHistoProducerAlgoForTracker::fill_trackBased_histos(const Histograms& hi
   histograms.h_fakes[count]->Fill(numRecoTracks - assTracks);
   if (histograms.nrec_vs_nsim[count])
     histograms.nrec_vs_nsim[count]->Fill(numSimTracksSelected, numRecoTracksSelected);
+}
+
+void MTVHistoProducerAlgoForTracker::fill_truthGraph_trackBased_histos(const Histograms& histograms,
+                                                                       int count,
+                                                                       int assTracks,
+                                                                       int numRecoTracks,
+                                                                       int numRecoTracksSelected,
+                                                                       int numSimTracksSelected) const {
+  histograms.h_TG_tracks[count]->Fill(assTracks);
+  histograms.h_TG_fakes[count]->Fill(numRecoTracks - assTracks);
+  if (histograms.TG_nrec_vs_nsim[count])
+    histograms.TG_nrec_vs_nsim[count]->Fill(numSimTracksSelected, numRecoTracksSelected);
 }
 
 void MTVHistoProducerAlgoForTracker::fill_truthGraph_ResoAndPull_recoTrack_histos(const Histograms& histograms,

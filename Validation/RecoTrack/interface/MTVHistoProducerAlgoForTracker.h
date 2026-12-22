@@ -270,6 +270,9 @@ public:
   static std::unique_ptr<RecoTrackSelectorBase> makeRecoTrackSelectorFromTPSelectorParameters(
       const edm::ParameterSet& pset);
 
+  static std::unique_ptr<RecoTrackSelectorBase> makeRecoTrackSelectorFromTGPSelectorParameters(
+      const edm::ParameterSet& pset);
+
   using Histograms = MTVHistoProducerAlgoForTrackerHistograms;
   void bookSimHistos(DQMStore::IBooker& ibook, Histograms& histograms);
   void bookSimTrackHistos(DQMStore::IBooker& ibook, Histograms& histograms, bool doResolutionPlots);
@@ -350,6 +353,11 @@ public:
                              const reco::Track& track1,
                              const reco::Track& track2) const;
 
+  void fill_truthGraph_duplicate_histos(const Histograms& histograms,
+                                        int count,
+                                        const reco::Track& track1,
+                                        const reco::Track& track2) const;
+
   void fill_generic_recoTrack_histos(const Histograms& histograms,
                                      int count,
                                      const reco::Track& track,
@@ -396,6 +404,7 @@ public:
                                   const std::vector<const edm::ValueMap<reco::DeDxData>*>& v_dEdx) const;
 
   void fill_simAssociated_recoTrack_histos(const Histograms& histograms, int count, const reco::Track& track) const;
+  void fill_truthGraph_simAssociated_recoTrack_histos(const Histograms& histograms, int count, const reco::Track& track) const;
 
   void fill_trackBased_histos(const Histograms& histograms,
                               int count,
@@ -403,6 +412,13 @@ public:
                               int numRecoTracks,
                               int numRecoTracksSelected,
                               int numSimTracksSelected) const;
+
+  void fill_truthGraph_trackBased_histos(const Histograms& histograms,
+                                         int count,
+                                         int assTracks,
+                                         int numRecoTracks,
+                                         int numRecoTracksSelected,
+                                         int numSimTracksSelected) const;
 
   void fill_ResoAndPull_recoTrack_histos(const Histograms& histograms,
                                          int count,
@@ -467,6 +483,10 @@ private:
   std::unique_ptr<RecoTrackSelectorBase> trackSelectorVsEta;
   std::unique_ptr<RecoTrackSelectorBase> trackSelectorVsPhi;
   std::unique_ptr<RecoTrackSelectorBase> trackSelectorVsPt;
+
+  std::unique_ptr<RecoTrackSelectorBase> trackSelectorTGVsEta;
+  std::unique_ptr<RecoTrackSelectorBase> trackSelectorTGVsPhi;
+  std::unique_ptr<RecoTrackSelectorBase> trackSelectorTGVsPt;
 
   std::unique_ptr<GenParticleCustomSelector> generalGpSelector;
   std::unique_ptr<GenParticleCustomSelector> GpSelectorForEfficiencyVsEta;

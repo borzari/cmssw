@@ -247,6 +247,8 @@ MultiTrackValidatorTruthGraph::MultiTrackValidatorTruthGraph(const edm::Paramete
 
   dRTrackSelector = MTVHistoProducerAlgoForTracker::makeRecoTrackSelectorFromTPSelectorParameters(psetVsPhi);
 
+  dRTGTrackSelector = MTVHistoProducerAlgoForTracker::makeRecoTrackSelectorFromTGPSelectorParameters(psetVsPhiTG);
+
   useGsf = pset.getParameter<bool>("useGsf");
 
   _simHitTpMapTag = consumes<SimHitTPAssociationProducer::SimHitTPAssociationList>(
@@ -1187,7 +1189,7 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
         mvaValues.clear();
 
         if (matchedTrackPointer && matchedSecondTrackPointer) {
-          histoProducerAlgo_->fill_duplicate_histos(
+          histoProducerAlgo_->fill_truthGraph_duplicate_histos(
               histograms.histoProducerAlgo, w, *matchedTrackPointer, *matchedSecondTrackPointer);
         }
 
@@ -1358,9 +1360,11 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
                                  << ":" << label[www].instance() << ": " << trackCollection.size() << "\n";
 
       int at(0);  //This counter counts the number of recoTracks that are associated to SimTracks
+      int atTG(0);  //This counter counts the number of recoTracks that are associated to SimTracks
       int rT(0);  //This counter counts the number of recoTracks in general
       int seed_fit_failed = 0;
       size_t n_selTrack_dr = 0;
+      size_t n_selTrackTG_dr = 0;
 
       //calculate dR for tracks
       declareDynArray(float, trackCollection.size(), dR_trk);
@@ -1381,6 +1385,8 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
           ++seed_fit_failed;
         if ((*dRTrackSelector)(*track, bs.position()))
           ++n_selTrack_dr;
+        if ((*dRTGTrackSelector)(*track, bs.position()))
+          ++n_selTrackTG_dr;
 
         bool isSigSimMatched(false);
         bool isSimMatched(false);
@@ -1473,6 +1479,7 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
             if (fromParticle(match.sharedEnergy(), *track)) {
               const truth::Particle particle(&TGgraph, match.index());
               if (!didFirstPass) {
+                atTG++;
                 didFirstPass = true;
                 isTGMatched = true;
                 if (particle.charge() != track->charge()) isTGChargeMatched = false;
@@ -1543,6 +1550,8 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
         if (dodEdxPlots_)
           histoProducerAlgo_->fill_dedx_recoTrack_histos(histograms.histoProducerAlgo, w, track, v_dEdx);
 
+        if(isTGMatched) histoProducerAlgo_->fill_truthGraph_simAssociated_recoTrack_histos(histograms.histoProducerAlgo, w, *track);
+
         //Fill other histos
         if (!isSimMatched)
           continue;
@@ -1588,6 +1597,9 @@ void MultiTrackValidatorTruthGraph::dqmAnalyze(const edm::Event& event,
       qualityMaskCollections.clear();
 
       histoProducerAlgo_->fill_trackBased_histos(histograms.histoProducerAlgo, w, at, rT, n_selTrack_dr, n_selTP_dr);
+
+      histoProducerAlgo_->fill_truthGraph_trackBased_histos(histograms.histoProducerAlgo, w, atTG, rT, n_selTrackTG_dr, n_selTGP_dr);
+
       // Fill seed-specific histograms
       if (doSeedPlots_) {
         histoProducerAlgo_->fill_seed_histos(

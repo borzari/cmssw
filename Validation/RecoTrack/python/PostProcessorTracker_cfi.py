@@ -318,7 +318,7 @@ postProcessorTrack = DQMEDHarvester("DQMGenericClient",
     "fakerate_vs_mva3cut_TG 'Fake rate (TG) vs. MVA3' TG_num_assoc(recoToSim)_mva3cut TG_num_reco_mva3cut fake",
     "fakerate_vs_mva3cut_hp_TG 'Fake rate (TG) vs. MVA3' TG_num_assoc(recoToSim)_mva3cut_hp TG_num_reco_mva3cut_hp fake",
 
-    "duplicatesRate_simpvz_TG 'Duplicates Rate (TG) vs sim PV z' nTG_um_duplicate_simpvz TG_num_reco_simpvz",
+    "duplicatesRate_simpvz_TG 'Duplicates Rate (TG) vs sim PV z' TG_num_duplicate_simpvz TG_num_reco_simpvz",
 
 
 
